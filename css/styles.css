@@ -30,8 +30,9 @@
   --sheet-h1: 36px;
   --sheet-h2: 56px;
   --sheet-h3: 52px;
-  --sheet-corner-bg: #dcd5c9;
+  --sheet-corner-bg: #d0c9be;
   --sheet-corner-ink: #1c1915;
+  --sheet-divider: #2c2620;
   --sheet-label-bg: #e8e0d4;
   --sheet-label-ink: #1c1915;
 }
@@ -54,8 +55,9 @@
     --gold-soft: #2e2a1c;
     --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-    --sheet-corner-bg: #1a1e1c;
+    --sheet-corner-bg: #101211;
     --sheet-corner-ink: #f4efe6;
+    --sheet-divider: #d7d0c6;
     --sheet-label-bg: #242a27;
     --sheet-label-ink: #efe9df;
   }
@@ -78,8 +80,9 @@
   --gold-soft: #2e2a1c;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-  --sheet-corner-bg: #1a1e1c;
+  --sheet-corner-bg: #101211;
   --sheet-corner-ink: #f4efe6;
+  --sheet-divider: #d7d0c6;
   --sheet-label-bg: #242a27;
   --sheet-label-ink: #efe9df;
 }
@@ -101,8 +104,9 @@
   --gold-soft: #f4ead0;
   --shadow: 0 8px 28px rgba(28, 25, 21, 0.08);
   --shadow-sm: 0 2px 8px rgba(28, 25, 21, 0.06);
-  --sheet-corner-bg: #dcd5c9;
+  --sheet-corner-bg: #d0c9be;
   --sheet-corner-ink: #1c1915;
+  --sheet-divider: #2c2620;
   --sheet-label-bg: #e8e0d4;
   --sheet-label-ink: #1c1915;
 }
@@ -692,8 +696,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   position: -webkit-sticky;
   position: sticky;
   z-index: 4;
-  background: var(--col-bg, var(--sheet-corner-bg));
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+  background-color: var(--col-bg, var(--sheet-corner-bg));
 }
 
 .score-sheet thead tr:nth-child(1) th,
@@ -702,6 +705,21 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 .score-sheet thead tr:nth-child(2) td { top: var(--sheet-h1); }
 .score-sheet thead tr:nth-child(3) th,
 .score-sheet thead tr:nth-child(3) td { top: calc(var(--sheet-h1) + var(--sheet-h2)); }
+
+/* 2px divider under the frozen header block (names + totals).
+   Painted as a background-image (and an inset shadow) so it stays on the
+   sticky cells: iOS Safari often drops border-bottom on position:sticky
+   table cells, and an outset shadow can be clipped by overflow. */
+.score-sheet thead tr:nth-child(3) th,
+.score-sheet thead tr:nth-child(3) td {
+  background-image: linear-gradient(var(--sheet-divider), var(--sheet-divider));
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-position: left bottom;
+  background-size: 100% 2px;
+  box-shadow: inset 0 -2px 0 var(--sheet-divider);
+}
 
 .sheet-corner,
 .sheet-label {
@@ -719,7 +737,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 
 .sheet-label {
   z-index: 2;
-  background: var(--sheet-label-bg);
+  background-color: var(--sheet-label-bg);
   color: var(--sheet-label-ink);
   box-shadow: 4px 0 8px rgba(0, 0, 0, 0.08);
 }
@@ -727,9 +745,17 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 /* Top-left corner stays fixed in both axes, above header cells and body labels. */
 .score-sheet thead .sheet-corner {
   z-index: 6;
-  background: var(--sheet-corner-bg);
+  background-color: var(--sheet-corner-bg);
   color: var(--sheet-corner-ink);
-  box-shadow: 4px 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: 4px 0 8px rgba(0, 0, 0, 0.2);
+}
+
+.score-sheet thead tr:nth-child(3) .sheet-corner {
+  box-shadow: 4px 0 8px rgba(0, 0, 0, 0.2), inset 0 -2px 0 var(--sheet-divider);
+}
+
+.score-sheet thead tr:nth-child(3) .sheet-add {
+  box-shadow: -4px 0 8px rgba(0, 0, 0, 0.12), inset 0 -2px 0 var(--sheet-divider);
 }
 
 .sheet-h1 { font-style: italic; font-size: 0.78rem; height: var(--sheet-h1); }
@@ -740,7 +766,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 .sheet-name,
 .sheet-total,
 .sheet-cell {
-  background: var(--col-bg, var(--bg-sunken));
+  background-color: var(--col-bg, var(--bg-sunken));
   color: var(--col-ink, var(--ink));
   min-width: 4.75rem;
   width: 5.25rem;
@@ -797,7 +823,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 }
 
 .sheet-total.is-lead {
-  box-shadow: inset 0 0 0 3px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 0 0 3px var(--accent), inset 0 -2px 0 var(--sheet-divider);
 }
 
 .sheet-cell {
@@ -921,7 +947,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   z-index: 5;
   width: 3.25rem;
   min-width: 3.25rem;
-  background: var(--sheet-corner-bg);
+  background-color: var(--sheet-corner-bg);
   color: var(--sheet-corner-ink);
   box-shadow: -4px 2px 8px rgba(0, 0, 0, 0.12);
   vertical-align: middle;
@@ -942,6 +968,16 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 
 .sheet-add-btn:hover { background: var(--accent-hover); }
 .sheet-add-btn:disabled { opacity: 0.4; }
+
+.score-sheet thead tr:nth-child(3) th,
+.score-sheet thead tr:nth-child(3) td {
+  background-image: linear-gradient(var(--sheet-divider), var(--sheet-divider));
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-position: left bottom;
+  background-size: 100% 2px;
+}
 
 .sheet-trail {
   width: 3.25rem;

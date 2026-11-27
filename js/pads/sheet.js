@@ -73,12 +73,12 @@
     return api.luminance(bg) > 0.45 ? "#1c1915" : "#fffdf8";
   };
 
-  // Body stripes are mixed toward white. Headers are a slight luminance drop
-  // from the darker stripe so they stay distinguishable but not high-contrast,
-  // including the black column (light text on a near-black header).
+  // Body stripes are mixed toward white. Headers are a visible but modest
+  // luminance drop from the darker stripe (about 0.09, between the original
+  // strong contrast and a near-identical stripe), including the black column.
   api.STRIPE_LIGHT = 0.26;
   api.STRIPE_DARK = 0.10;
-  api.HEADER_CONTRAST = 0.045;
+  api.HEADER_CONTRAST = 0.09;
 
   api.adjustLuminance = function (hex, delta) {
     var c = parseHex(hex);
