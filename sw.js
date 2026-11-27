@@ -1,7 +1,9 @@
 /* Games Assistant service worker.
  * All asset paths are relative so this works from a GitHub Pages project subpath.
+ * Network-first for same-origin GET so a newly uploaded build is picked up;
+ * the cache is used when offline.
  */
-const CACHE = "games-assistant-v7";
+const CACHE = "games-assistant-v8";
 const ASSETS = [
   "./",
   "./index.html",
@@ -26,10 +28,21 @@ const ASSETS = [
   "./icons/apple-touch-icon.png"
 ];
 
+function fetchFresh(request) {
+  return fetch(request, { cache: "reload" });
+}
+
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return cache.addAll(ASSETS);
+      return Promise.all(ASSETS.map(function (url) {
+        return fetchFresh(url).then(function (response) {
+          if (!response || !response.ok) {
+            throw new Error("Failed to cache " + url);
+          }
+          return cache.put(url, response);
+        });
+      }));
     }).then(function () {
       return self.skipWaiting();
     })
@@ -55,11 +68,17 @@ self.addEventListener("fetch", function (event) {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then(function (cached) {
-      if (cached) return cached;
-      return fetch(event.request).then(function (response) {
-        return response;
-      }).catch(function () {
+    fetch(event.request).then(function (response) {
+      if (response && response.ok) {
+        var copy = response.clone();
+        caches.open(CACHE).then(function (cache) {
+          cache.put(event.request, copy);
+        });
+      }
+      return response;
+    }).catch(function () {
+      return caches.match(event.request).then(function (cached) {
+        if (cached) return cached;
         if (event.request.mode === "navigate") {
           return caches.match("./index.html");
         }

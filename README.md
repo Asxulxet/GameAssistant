@@ -2,24 +2,33 @@
 
 A static, mobile-friendly scorekeeping web app. It is meant to be hosted on GitHub Pages — no build step, no bundler, and no external CDN.
 
-The **Generic** and **Fingers** scorekeepers are fully working, on a shared card-game score pad (colored team columns, names and running totals at the top, hands down the left). Rook, Hearts, Sheep’s Head, Spades, and Settlers of Catan are listed as **Coming soon** — each already has its own module under `js/pads/`.
+The **Generic**, **Fingers**, and **Rook** scorekeepers are fully working, on a shared card-game score pad (colored team columns, names and running totals at the top, hands down the left). Hearts, Sheep’s Head, Spades, and Settlers of Catan are listed as **Coming soon** — each already has its own module under `js/pads/`.
 
 ## Features
 
 - Home screen with every planned game, plus a Resume list for in-progress games.
-- Shared card-game score pad (used by Generic and Fingers)
+- Shared card-game score pad (used by Generic, Fingers, and Rook)
   - Color-coded team columns (`#1`, `#2`, …) in the familiar 8-color palette.
   - Player names and a running total at the top, hand numbers down the left.
-  - Sticky header and first column; the sheet scrolls sideways when there are many players.
+  - Frozen header (team #, names, and running totals) and frozen first column; the top-left corner stays put while you scroll in either direction.
+  - Header cells are visibly but only slightly darker than the striped hand rows, with a divider under the frozen totals row.
   - Tap **+** to add a player. Hold a name (~half a second) to rename or remove them.
   - Undo the last change.
 - **Generic scorekeeper**
-  - Enter a score in each hand’s cell. Add more hands as you need them.
+  - Enter a score in each hand’s cell, including negatives. On iOS and Android, tap a cell and use the **±** button (the number keypad often has no minus key).
+  - Games start with 1 hand. A new hand is added automatically when the last one is filled, and you can also tap **Add hand**.
   - Optional target score, with high score or low score winning.
 - **Fingers**
-  - Each hand has a Bid row and a Tricks row (whole numbers 0–10).
+  - Each hand has a compact Bid row and a taller Tricks row (whole numbers 0–10).
   - A made bid scores +25; a miss scores −5 per trick off. Leave a cell blank to skip that hand.
-  - 19 hands to start; you can add more. Each hand’s score is shown under the tricks cell.
+  - Games start with 1 hand and auto-add as you play, up to a maximum of 19 (the usual length shrinks with more players). Each hand’s score is shown under the tricks cell, with a black outline so it stays readable on the colored columns.
+  - Once a hand is scored, a dense rank (1st, 2nd, 3rd…) appears above each player’s total. High score wins; ties share a rank and no ranks are skipped.
+- **Rook**
+  - Two or three partnership teams, each with two partner names.
+  - Each hand has a trump color (tap to pick Yellow, Red, Green, or Black), a bid, a bidding team, and points taken by each team. A soft warning appears if the points do not total 180.
+  - A team that makes its bid keeps the points it took; a set bidding team scores exactly −bid. No last-trick or “took everything” bonus.
+  - Play to 300, 500, or a custom target. **First to target** (default) awards the win to the first team that reaches it, or the highest total if more than one does so on the same hand. **Bid out** requires a team to be the bidder and make its bid on the hand that takes it to the target.
+  - Dense ranks appear above totals once a hand is scored. The top-left 3×3 corner (hand #, Trump, and Bid columns across the name header rows) is filled by an original Rook-inspired badge: a medium royal-blue field, white ROOK lettering, and a black crow-like bird holding a fanned hand of cards. It is not a copy of the licensed logo.
 - Game state is saved in `localStorage`. You can leave, come back, and resume, or start a new game.
 - Installable as a Progressive Web App on Android and iOS (Add to Home Screen), with offline caching of the app files.
 
@@ -40,6 +49,9 @@ python3 -m http.server 8080 --directory .
 4. `.nojekyll` is included so GitHub Pages will not process the files with Jekyll.
 
 If you open the site over HTTPS (as GitHub Pages does), Android Chrome can offer **Install app**. On iPhone and iPad, open the site in Safari, tap **Share**, then **Add to Home Screen**.
+
+When updating an already-hosted or installed copy, upload **every app file** (not only the files that changed). The installed app is served by a service worker; a partial upload can leave a mixed cache. After uploading, reopen the app once so it can pick up `games-assistant-v8`.
+
 
 ## Adding a game pad later
 
@@ -62,7 +74,7 @@ If you open the site over HTTPS (as GitHub Pages does), Android Chrome can offer
 node tests/run.js
 ```
 
-These checks cover generic and Fingers scoring, the long-press controller, and the PWA files (manifest, icons, iOS meta tags, service-worker cache list).
+These checks cover generic, Fingers, and Rook scoring, win conditions, auto-adding hands, dense ranking, the long-press controller, header contrast, and the PWA files (manifest, icons, iOS meta tags, service-worker cache list).
 
 ## Privacy
 

@@ -628,7 +628,7 @@
         extra +
         '<div class="sheet-scroll">' +
           (showLogoSlot
-            ? ('<div class="sheet-logo-pin"><div class="sheet-logo-slot">' + logoHtml + "</div></div>")
+            ? ('<div class="sheet-logo-slot" aria-hidden="true">' + logoHtml + "</div>")
             : "") +
           '<table class="' + tableClass + '">' +
             colgroup +
@@ -682,8 +682,11 @@
       if (!corner || !bid) return;
       var a = corner.getBoundingClientRect();
       var b = bid.getBoundingClientRect();
-      slot.style.width = Math.max(0, b.right - a.left) + "px";
-      slot.style.height = Math.max(0, b.bottom - a.top) + "px";
+      var w = Math.max(0, b.right - a.left);
+      var h = Math.max(0, b.bottom - a.top);
+      slot.style.width = w + "px";
+      slot.style.height = h + "px";
+      slot.style.marginBottom = -h + "px";
     }
     syncLogoSlot();
     if (typeof requestAnimationFrame === "function") {

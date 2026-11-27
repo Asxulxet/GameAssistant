@@ -162,6 +162,19 @@
     }
   }
 
+
+  function showPadError(root, err) {
+    var message = err && err.message ? err.message : String(err || "Unknown error");
+    var stack = err && err.stack ? err.stack : "";
+    root.innerHTML =
+      '<div class="error pad-error" role="alert">' +
+        "<p><strong>Couldn't open this game.</strong></p>" +
+        "<p class=\"hint\">The score pad hit an error while drawing. You can go back and try again, or upload a fresh copy of the app.</p>" +
+        '<pre class="pad-error-detail">' + escapeHtml(stack || message) + "</pre>" +
+      "</div>";
+    if (window.console && console.error) console.error(err);
+  }
+
   /* ---------- Views ---------- */
 
   function goHome() {
@@ -227,7 +240,7 @@
 
     main.innerHTML =
       installHintHtml() +
-      '<p class="lede">Keep score at the table. Generic and Fingers are ready; more tailored pads are on the way.</p>' +
+      '<p class="lede">Keep score at the table. Generic, Fingers, and Rook are ready; more tailored pads are on the way.</p>' +
       resumeHtml +
       '<h2 class="section-title">Games</h2>' +
       '<div class="game-grid">' + cards + "</div>";
@@ -299,12 +312,17 @@
         if (game) openGame(game);
       });
     });
-    pad.renderSetup(main.querySelector("#pad-root"), view.draft, function (eventName, game) {
-      if (eventName === "start") {
-        store.putGame(game);
-        openGame(game);
-      }
-    });
+    var setupRoot = main.querySelector("#pad-root");
+    try {
+      pad.renderSetup(setupRoot, view.draft, function (eventName, game) {
+        if (eventName === "start") {
+          store.putGame(game);
+          openGame(game);
+        }
+      });
+    } catch (err) {
+      showPadError(setupRoot, err);
+    }
   }
 
   function renderPlay() {
@@ -318,18 +336,23 @@
     backBtn.hidden = false;
     main.classList.toggle("sheet-mode", !!pad.sheet);
     main.innerHTML = '<div id="pad-root"></div>';
-    pad.renderPlay(main.querySelector("#pad-root"), game, function (eventName, next) {
-      if (eventName === "change") {
-        store.putGame(next);
-        view.game = next;
-        return;
-      }
-      if (eventName === "new-game") {
-        if (next) store.putGame(next);
-        view = { name: "setup", type: view.type, game: null, draft: pad.defaultDraft ? pad.defaultDraft() : {}, existing: [] };
-        render();
-      }
-    });
+    var playRoot = main.querySelector("#pad-root");
+    try {
+      pad.renderPlay(playRoot, game, function (eventName, next) {
+        if (eventName === "change") {
+          store.putGame(next);
+          view.game = next;
+          return;
+        }
+        if (eventName === "new-game") {
+          if (next) store.putGame(next);
+          view = { name: "setup", type: view.type, game: null, draft: pad.defaultDraft ? pad.defaultDraft() : {}, existing: [] };
+          render();
+        }
+      });
+    } catch (err) {
+      showPadError(playRoot, err);
+    }
   }
 
   function render() {

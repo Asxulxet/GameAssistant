@@ -494,7 +494,7 @@
       return {
         id: team.id,
         name: teamLabel(team, i),
-        partners: team.partners.slice()
+        partners: (team.partners || []).slice()
       };
     });
 
