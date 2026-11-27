@@ -27,9 +27,9 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
-  --sheet-h1: 36px;
-  --sheet-h2: 56px;
-  --sheet-h3: 52px;
+  --sheet-h1: 28px;
+  --sheet-h2: 38px;
+  --sheet-h3: 42px;
   --sheet-corner-bg: #d0c9be;
   --sheet-corner-ink: #1c1915;
   --sheet-divider: #2c2620;
@@ -700,18 +700,53 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 }
 
 .score-sheet thead tr:nth-child(1) th,
-.score-sheet thead tr:nth-child(1) td { top: 0; }
+.score-sheet thead tr:nth-child(1) td {
+  top: 0;
+  height: var(--sheet-h1);
+  max-height: var(--sheet-h1);
+  overflow: hidden;
+}
+.score-sheet thead tr:nth-child(2) th,
+.score-sheet thead tr:nth-child(2) td {
+  height: var(--sheet-h2);
+  max-height: var(--sheet-h2);
+  overflow: hidden;
+}
+.score-sheet thead tr:nth-child(3) th,
+.score-sheet thead tr:nth-child(3) td {
+  height: var(--sheet-h3);
+  max-height: var(--sheet-h3);
+  overflow: hidden;
+}
 .score-sheet thead tr:nth-child(2) th,
 .score-sheet thead tr:nth-child(2) td { top: var(--sheet-h1); }
 .score-sheet thead tr:nth-child(3) th,
 .score-sheet thead tr:nth-child(3) td { top: calc(var(--sheet-h1) + var(--sheet-h2)); }
 
+.sheet-wrap.has-partners,
+.score-sheet.has-partners { --sheet-partner: 30px; }
+
+.score-sheet.has-partners thead tr:nth-child(2) th,
+.score-sheet.has-partners thead tr:nth-child(2) td,
+.score-sheet.has-partners thead tr:nth-child(3) th,
+.score-sheet.has-partners thead tr:nth-child(3) td { height: var(--sheet-partner); max-height: var(--sheet-partner); overflow: hidden; }
+
+.score-sheet.has-partners thead tr:nth-child(3) th,
+.score-sheet.has-partners thead tr:nth-child(3) td {
+  top: calc(var(--sheet-h1) + var(--sheet-partner));
+}
+
+.score-sheet.has-partners thead tr:nth-child(4) th,
+.score-sheet.has-partners thead tr:nth-child(4) td {
+  top: calc(var(--sheet-h1) + var(--sheet-partner) + var(--sheet-partner));
+}
+
 /* 2px divider under the frozen header block (names + totals).
    Painted as a background-image (and an inset shadow) so it stays on the
    sticky cells: iOS Safari often drops border-bottom on position:sticky
    table cells, and an outset shadow can be clipped by overflow. */
-.score-sheet thead tr:nth-child(3) th,
-.score-sheet thead tr:nth-child(3) td {
+.score-sheet thead tr.sheet-head-total th,
+.score-sheet thead tr.sheet-head-total td {
   background-image: linear-gradient(var(--sheet-divider), var(--sheet-divider));
   background-repeat: no-repeat;
   background-origin: border-box;
@@ -729,10 +764,11 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   min-width: 4.6rem;
   width: 4.6rem;
   max-width: 5.4rem;
-  padding: 6px 8px;
+  padding: 2px 4px;
   text-align: center;
   font-weight: 650;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
+  line-height: 1.1;
 }
 
 .sheet-label {
@@ -750,17 +786,17 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   box-shadow: 4px 0 8px rgba(0, 0, 0, 0.2);
 }
 
-.score-sheet thead tr:nth-child(3) .sheet-corner {
+.score-sheet thead tr.sheet-head-total .sheet-corner {
   box-shadow: 4px 0 8px rgba(0, 0, 0, 0.2), inset 0 -2px 0 var(--sheet-divider);
 }
 
-.score-sheet thead tr:nth-child(3) .sheet-add {
+.score-sheet thead tr.sheet-head-total .sheet-add {
   box-shadow: -4px 0 8px rgba(0, 0, 0, 0.12), inset 0 -2px 0 var(--sheet-divider);
 }
 
-.sheet-h1 { font-style: italic; font-size: 0.78rem; height: var(--sheet-h1); }
-.sheet-h2 { font-style: italic; font-size: 0.78rem; height: var(--sheet-h2); }
-.sheet-h3 { font-size: 0.95rem; height: var(--sheet-h3); }
+.sheet-h1 { font-style: italic; font-size: 0.7rem; height: var(--sheet-h1); }
+.sheet-h2 { font-style: italic; font-size: 0.7rem; height: var(--sheet-h2); }
+.sheet-h3 { font-size: 0.82rem; height: var(--sheet-h3); }
 
 .sheet-num,
 .sheet-name,
@@ -774,7 +810,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 }
 
 .sheet-num {
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 700;
   height: var(--sheet-h1);
   letter-spacing: 0.02em;
@@ -782,9 +818,9 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 
 .sheet-name {
   height: var(--sheet-h2);
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 750;
-  padding: 4px 6px;
+  padding: 2px 5px;
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -802,7 +838,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 }
 
 .sheet-total {
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 800;
   height: var(--sheet-h3);
   letter-spacing: -0.03em;
@@ -814,7 +850,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 
 .sheet-rank {
   display: block;
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 750;
   letter-spacing: 0.04em;
   line-height: 1;
@@ -955,29 +991,25 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 }
 
 .sheet-add-btn {
-  width: 44px;
-  height: 44px;
-  margin: 4px;
-  border-radius: 12px;
+  width: calc(var(--sheet-h2) - 8px);
+  height: calc(var(--sheet-h2) - 8px);
+  margin: 0 auto;
+  border-radius: 8px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 1.6rem;
+  font-size: 1.2rem;
   font-weight: 700;
   line-height: 1;
+}
+.score-sheet.has-partners .sheet-add-btn {
+  width: calc(var(--sheet-partner) - 4px);
+  height: calc(var(--sheet-partner) - 4px);
+  font-size: 1.05rem;
+  border-radius: 7px;
 }
 
 .sheet-add-btn:hover { background: var(--accent-hover); }
 .sheet-add-btn:disabled { opacity: 0.4; }
-
-.score-sheet thead tr:nth-child(3) th,
-.score-sheet thead tr:nth-child(3) td {
-  background-image: linear-gradient(var(--sheet-divider), var(--sheet-divider));
-  background-repeat: no-repeat;
-  background-origin: border-box;
-  background-clip: border-box;
-  background-position: left bottom;
-  background-size: 100% 2px;
-}
 
 .sheet-trail {
   width: 3.25rem;
@@ -1052,4 +1084,232 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 
 .sheet-options {
   padding: 0 16px 8px;
+}
+
+
+/* ---------- Rook / extra lead columns ---------- */
+
+.sheet-wrap.has-leads,
+.score-sheet.has-leads {
+  --sheet-lead-w: 2.75rem;
+  --sheet-trump-w: 2.15rem;
+  --sheet-bid-w: 3.15rem;
+}
+.score-sheet.has-leads {
+  table-layout: fixed;
+  width: max-content;
+}
+.score-sheet.has-leads col.col-lead { width: var(--sheet-lead-w); }
+.score-sheet.has-leads col.col-trump { width: var(--sheet-trump-w); }
+.score-sheet.has-leads col.col-bid { width: var(--sheet-bid-w); }
+.score-sheet.has-leads col.col-team { width: 5.25rem; }
+.score-sheet.has-leads col.col-add { width: 3.25rem; }
+
+.score-sheet.has-leads .sheet-corner,
+.score-sheet.has-leads .sheet-label {
+  min-width: var(--sheet-lead-w);
+  width: var(--sheet-lead-w);
+  max-width: var(--sheet-lead-w);
+}
+
+.sheet-lead {
+  position: -webkit-sticky;
+  position: sticky;
+  z-index: 2;
+  background-color: var(--sheet-label-bg);
+  color: var(--sheet-label-ink);
+  text-align: center;
+  font-weight: 650;
+  font-size: 0.78rem;
+  padding: 0;
+}
+
+.sheet-lead-trump {
+  left: var(--sheet-lead-w);
+  width: var(--sheet-trump-w);
+  min-width: var(--sheet-trump-w);
+  max-width: var(--sheet-trump-w);
+  overflow: hidden;
+}
+
+.sheet-lead-bid {
+  left: calc(var(--sheet-lead-w) + var(--sheet-trump-w));
+  width: var(--sheet-bid-w);
+  min-width: var(--sheet-bid-w);
+  max-width: var(--sheet-bid-w);
+  overflow: hidden;
+  box-shadow: 4px 0 8px rgba(0, 0, 0, 0.08);
+}
+
+.score-sheet thead .sheet-lead {
+  z-index: 5;
+  background-color: var(--sheet-corner-bg);
+  color: var(--sheet-corner-ink);
+}
+
+.sheet-lead.is-fill {
+  background-color: var(--sheet-corner-bg);
+}
+
+.sheet-lead.is-labeled {
+  font-style: italic;
+  font-size: 0.62rem;
+  letter-spacing: 0;
+  line-height: 1.1;
+}
+
+.sheet-corner.has-logo {
+  padding: 0;
+}
+
+.sheet-logo-pin {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sheet-logo-slot {
+  width: calc(var(--sheet-lead-w) + var(--sheet-trump-w) + var(--sheet-bid-w));
+  height: calc(var(--sheet-h1) + var(--sheet-partner) + var(--sheet-partner));
+  background: #2B6CC4;
+  overflow: hidden;
+}
+
+.sheet-logo-slot .rook-badge {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.score-sheet.has-logo.has-leads.has-partners thead tr:nth-child(-n+3) .sheet-corner,
+.score-sheet.has-logo.has-leads.has-partners thead tr:nth-child(-n+3) .sheet-lead {
+  background-color: #2B6CC4 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: transparent;
+}
+
+.sheet-name.is-partner {
+  height: var(--sheet-partner, 30px);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 1px 4px;
+}
+
+.sheet-partner {
+  height: var(--sheet-partner, 30px);
+  font-style: italic;
+  font-size: 0.7rem;
+}
+
+.sheet-check {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 2px;
+  letter-spacing: 0;
+}
+
+.sheet-check.is-ok { color: var(--ink-soft); font-weight: 600; }
+.sheet-check.is-warn { color: var(--danger); }
+
+.sheet-trump-btn {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  height: 100%;
+  font-weight: 800;
+  font-size: 0.82rem;
+  background: transparent;
+  color: inherit;
+}
+
+.sheet-lead-trump.has-trump {
+  /* fill comes from the button so the whole cell reads as the color */
+}
+
+.sheet-lead-trump.has-trump .sheet-trump-btn {
+  min-height: 52px;
+}
+
+.sheet-bid-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  min-height: 52px;
+  padding: 1px;
+  gap: 1px;
+}
+
+.sheet-bid-input {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  padding: 1px 0 0;
+  min-height: 22px;
+}
+
+.sheet-bid-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.sheet-bid-team {
+  min-height: 18px;
+  font-size: 0.6rem;
+  font-weight: 750;
+  letter-spacing: 0;
+  border-radius: 999px;
+  background: rgba(28, 25, 21, 0.1);
+  color: inherit;
+  padding: 0 3px;
+}
+
+.sheet-bid-team.is-set {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.sheet-picker {
+  min-width: 200px;
+}
+
+.trump-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+}
+
+.trump-swatch {
+  min-height: 48px;
+  border-radius: 10px;
+  font-weight: 750;
+}
+
+.trump-clear {
+  grid-column: 1 / -1;
+}
+
+.sheet-modal label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 650;
+  margin: 8px 0 4px;
 }

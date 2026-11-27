@@ -9,7 +9,7 @@
   var Sheet = root.GamesAssistantSheet;
   var MIN_PLAYERS = 2;
   var MAX_PLAYERS = 12;
-  var DEFAULT_HANDS = 20;
+  var DEFAULT_HANDS = 1;
   var undoStacks = {};
 
   function uid() {
@@ -50,10 +50,7 @@
       while (round.scores.length < n) round.scores.push(null);
       if (round.scores.length > n) round.scores = round.scores.slice(0, n);
     });
-    var needed = Math.max(DEFAULT_HANDS, game.rounds.length);
-    while (game.rounds.length < needed) {
-      game.rounds.push({ scores: emptyScores(n) });
-    }
+    if (!game.rounds.length) game.rounds.push({ scores: emptyScores(n) });
     return game;
   }
 
@@ -108,6 +105,14 @@
         rounds: rounds
       }
     };
+  }
+
+  function ensureAutoHand(game) {
+    return S.appendEmptyIfLastFilled(
+      game.rounds,
+      function (round) { return S.genericHandFilled(round.scores || [], game.players.length); },
+      function () { return { scores: emptyScores(game.players.length) }; }
+    );
   }
 
   function totalsOf(game) {
@@ -270,11 +275,6 @@
       var winners = st.winners.map(function (i) { return game.players[i].name; });
       banner = winners.length === 1 ? winners[0] + " wins!" : "It's a tie: " + winners.join(" and ") + ".";
     }
-    var hint = "Hold a name to rename or remove. Tap a score, then \xb1 to make it negative.";
-    if (st.target) {
-      hint += " Playing to " + st.target + ", " + (st.winCondition === "low" ? "low" : "high") + " score wins.";
-    }
-
     var extra = "";
     if (game._showOptions) {
       var t = game.options.target == null ? "" : game.options.target;
@@ -321,7 +321,6 @@
       leaders: st.leader || [],
       rows: rows,
       banner: banner,
-      hint: hint,
       extraHtml: extra,
       canUndo: canUndo(game),
       minColumns: MIN_PLAYERS,
@@ -358,9 +357,14 @@
         if (prev === parsed.value || (S.isBlank(prev) && parsed.value == null)) return;
         pushUndo(game);
         game.rounds[row].scores[col] = parsed.value;
+        var added = ensureAutoHand(game);
         var next = syncStatus(game);
-        Sheet.updateTotals(el, totalsOf(game), next.leader || []);
         save();
+        if (added || next.over) {
+          renderPlay(el, game, emit);
+          return;
+        }
+        Sheet.updateTotals(el, totalsOf(game), next.leader || []);
       },
       onAddColumn: function () {
         if (game.players.length >= MAX_PLAYERS) return;

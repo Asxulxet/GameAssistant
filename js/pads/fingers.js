@@ -10,7 +10,8 @@
   var Sheet = root.GamesAssistantSheet;
   var MIN_PLAYERS = 2;
   var MAX_PLAYERS = 12;
-  var DEFAULT_HANDS = S.FINGERS_DEFAULT_ROUNDS;
+  var START_HANDS = 1;
+  var MAX_HANDS = S.FINGERS_MAX_ROUNDS;
   var undoStacks = {};
 
   function uid() {
@@ -55,8 +56,7 @@
       if (round.bid.length > n) round.bid = round.bid.slice(0, n);
       if (round.tricks.length > n) round.tricks = round.tricks.slice(0, n);
     });
-    var needed = Math.max(DEFAULT_HANDS, game.rounds.length);
-    while (game.rounds.length < needed) game.rounds.push(emptyRound(n));
+    if (!game.rounds.length) game.rounds.push(emptyRound(n));
     return game;
   }
 
@@ -72,7 +72,7 @@
     }
     var rounds = [];
     var i;
-    for (i = 0; i < DEFAULT_HANDS; i++) rounds.push(emptyRound(players.length));
+    for (i = 0; i < START_HANDS; i++) rounds.push(emptyRound(players.length));
     return {
       ok: true,
       game: {
@@ -104,6 +104,15 @@
       }
     });
     return n;
+  }
+
+  function ensureAutoHand(game) {
+    return S.appendEmptyIfLastFilled(
+      game.rounds,
+      function (round) { return S.fingersHandFilled(round, game.players.length); },
+      function () { return emptyRound(game.players.length); },
+      MAX_HANDS
+    );
   }
 
   function snapshot(game) {
@@ -283,14 +292,14 @@
       leaders: leadersOf(result),
       ranks: ranksOf(result),
       rows: rows,
-      hint: "Hold a name to rename or remove. A made bid is +25; each trick off is −5. Leave a cell blank to skip.",
       canUndo: canUndo(game),
       minColumns: MIN_PLAYERS,
       maxColumns: MAX_PLAYERS,
       canAddColumn: game.players.length < MAX_PLAYERS,
       canRemoveColumn: game.players.length > MIN_PLAYERS,
       toolbar: [
-        { id: "add-hand", label: "Add hand", onClick: function () {
+        { id: "add-hand", label: "Add hand", disabled: game.rounds.length >= MAX_HANDS, onClick: function () {
+          if (game.rounds.length >= MAX_HANDS) return;
           pushUndo(game);
           game.rounds.push(emptyRound(game.players.length));
           save();
@@ -317,14 +326,19 @@
         if (prev === parsed.value || (S.isBlank(prev) && parsed.value == null)) return;
         pushUndo(game);
         game.rounds[hand][field][col] = parsed.value;
+        var added = ensureAutoHand(game);
         var next = scored(game);
+        save();
+        if (added) {
+          renderPlay(el, game, emit);
+          return;
+        }
         Sheet.updateTotals(el, next.totals, leadersOf(next), ranksOf(next));
         var tricksRow = hand * 2 + 1;
         Sheet.updateSubscores(el, tricksRow, (next.perRound[hand] || []).map(function (s) {
           var sub = subscore(s);
           return { text: sub.text, className: sub.className };
         }));
-        save();
       },
       onAddColumn: function () {
         if (game.players.length >= MAX_PLAYERS) return;
