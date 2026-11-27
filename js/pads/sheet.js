@@ -73,18 +73,29 @@
     return api.luminance(bg) > 0.45 ? "#1c1915" : "#fffdf8";
   };
 
-  // Header is mixed toward black; body stripes are mixed toward white so
-  // both stripe shades stay lighter than the header, including the black column.
-  api.HEADER_SHADE = 0.32;
+  // Body stripes are mixed toward white. Headers are a slight luminance drop
+  // from the darker stripe so they stay distinguishable but not high-contrast,
+  // including the black column (light text on a near-black header).
   api.STRIPE_LIGHT = 0.26;
   api.STRIPE_DARK = 0.10;
+  api.HEADER_CONTRAST = 0.045;
 
-  api.headerColor = function (index) {
-    return api.mixHex(api.columnColor(index), "#000000", api.HEADER_SHADE);
+  api.adjustLuminance = function (hex, delta) {
+    var c = parseHex(hex);
+    if (!c) return hex;
+    var y = api.luminance(hex);
+    var target = Math.max(0, Math.min(1, y + delta));
+    if (y <= 0) return target <= 0 ? "#000000" : api.mixHex("#000000", "#FFFFFF", target);
+    var scale = target / y;
+    return toHex(c.r * scale, c.g * scale, c.b * scale);
   };
 
   api.rowColor = function (index, stripe) {
     return api.mixHex(api.columnColor(index), "#FFFFFF", stripe ? api.STRIPE_DARK : api.STRIPE_LIGHT);
+  };
+
+  api.headerColor = function (index) {
+    return api.adjustLuminance(api.rowColor(index, 1), -api.HEADER_CONTRAST);
   };
 
   /**

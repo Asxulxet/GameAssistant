@@ -30,8 +30,8 @@
   --sheet-h1: 36px;
   --sheet-h2: 56px;
   --sheet-h3: 52px;
-  --sheet-corner-bg: #2c2620;
-  --sheet-corner-ink: #f7f1e8;
+  --sheet-corner-bg: #dcd5c9;
+  --sheet-corner-ink: #1c1915;
   --sheet-label-bg: #e8e0d4;
   --sheet-label-ink: #1c1915;
 }
@@ -54,7 +54,7 @@
     --gold-soft: #2e2a1c;
     --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-    --sheet-corner-bg: #070807;
+    --sheet-corner-bg: #1a1e1c;
     --sheet-corner-ink: #f4efe6;
     --sheet-label-bg: #242a27;
     --sheet-label-ink: #efe9df;
@@ -78,7 +78,7 @@
   --gold-soft: #2e2a1c;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-  --sheet-corner-bg: #070807;
+  --sheet-corner-bg: #1a1e1c;
   --sheet-corner-ink: #f4efe6;
   --sheet-label-bg: #242a27;
   --sheet-label-ink: #efe9df;
@@ -101,8 +101,8 @@
   --gold-soft: #f4ead0;
   --shadow: 0 8px 28px rgba(28, 25, 21, 0.08);
   --shadow-sm: 0 2px 8px rgba(28, 25, 21, 0.06);
-  --sheet-corner-bg: #2c2620;
-  --sheet-corner-ink: #f7f1e8;
+  --sheet-corner-bg: #dcd5c9;
+  --sheet-corner-ink: #1c1915;
   --sheet-label-bg: #e8e0d4;
   --sheet-label-ink: #1c1915;
 }
