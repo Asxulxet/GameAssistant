@@ -27,6 +27,13 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
+  --sheet-h1: 36px;
+  --sheet-h2: 56px;
+  --sheet-h3: 52px;
+  --sheet-corner-bg: #2c2620;
+  --sheet-corner-ink: #f7f1e8;
+  --sheet-label-bg: #e8e0d4;
+  --sheet-label-ink: #1c1915;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,6 +54,10 @@
     --gold-soft: #2e2a1c;
     --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+    --sheet-corner-bg: #070807;
+    --sheet-corner-ink: #f4efe6;
+    --sheet-label-bg: #242a27;
+    --sheet-label-ink: #efe9df;
   }
 }
 
@@ -67,6 +78,10 @@
   --gold-soft: #2e2a1c;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --sheet-corner-bg: #070807;
+  --sheet-corner-ink: #f4efe6;
+  --sheet-label-bg: #242a27;
+  --sheet-label-ink: #efe9df;
 }
 
 [data-theme="light"] {
@@ -86,6 +101,10 @@
   --gold-soft: #f4ead0;
   --shadow: 0 8px 28px rgba(28, 25, 21, 0.08);
   --shadow-sm: 0 2px 8px rgba(28, 25, 21, 0.06);
+  --sheet-corner-bg: #2c2620;
+  --sheet-corner-ink: #f7f1e8;
+  --sheet-label-bg: #e8e0d4;
+  --sheet-label-ink: #1c1915;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -580,12 +599,30 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 #main.sheet-mode {
   max-width: none;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: calc(100dvh - var(--header-h) - var(--safe-t));
+  max-height: calc(100dvh - var(--header-h) - var(--safe-t));
+  overflow: hidden;
+}
+
+#main.sheet-mode #pad-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .sheet-wrap {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--header-h) - var(--safe-t));
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .sheet-hint,
@@ -594,6 +631,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 .sheet-wrap > .error {
   margin-left: max(16px, var(--safe-l));
   margin-right: max(16px, var(--safe-r));
+  flex: 0 0 auto;
 }
 
 .sheet-hint {
@@ -605,6 +643,7 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 
 .sheet-scroll {
   flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
@@ -645,26 +684,30 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   }
 }
 
+/* Freeze name + total header rows at the top, and the first column on the left.
+   Sticky is applied to the cells (not thead/tr) with opaque backgrounds.
+   The + column is three cells (no rowspan) so iOS Safari can stick them. */
 .score-sheet thead th,
 .score-sheet thead td {
+  position: -webkit-sticky;
   position: sticky;
-  z-index: 3;
+  z-index: 4;
+  background: var(--col-bg, var(--sheet-corner-bg));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
 }
 
 .score-sheet thead tr:nth-child(1) th,
 .score-sheet thead tr:nth-child(1) td { top: 0; }
 .score-sheet thead tr:nth-child(2) th,
-.score-sheet thead tr:nth-child(2) td { top: 36px; }
+.score-sheet thead tr:nth-child(2) td { top: var(--sheet-h1); }
 .score-sheet thead tr:nth-child(3) th,
-.score-sheet thead tr:nth-child(3) td { top: 92px; }
+.score-sheet thead tr:nth-child(3) td { top: calc(var(--sheet-h1) + var(--sheet-h2)); }
 
 .sheet-corner,
 .sheet-label {
+  position: -webkit-sticky;
   position: sticky;
   left: 0;
-  z-index: 4;
-  background: var(--bg-elev);
-  color: var(--ink);
   min-width: 4.6rem;
   width: 4.6rem;
   max-width: 5.4rem;
@@ -672,16 +715,26 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   text-align: center;
   font-weight: 650;
   font-size: 0.82rem;
-  box-shadow: 4px 0 8px rgba(0, 0, 0, 0.04);
 }
 
+.sheet-label {
+  z-index: 2;
+  background: var(--sheet-label-bg);
+  color: var(--sheet-label-ink);
+  box-shadow: 4px 0 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Top-left corner stays fixed in both axes, above header cells and body labels. */
 .score-sheet thead .sheet-corner {
   z-index: 6;
+  background: var(--sheet-corner-bg);
+  color: var(--sheet-corner-ink);
+  box-shadow: 4px 2px 8px rgba(0, 0, 0, 0.2);
 }
 
-.sheet-h1 { font-style: italic; font-size: 0.78rem; height: 36px; }
-.sheet-h2 { font-style: italic; font-size: 0.78rem; height: 56px; }
-.sheet-h3 { font-size: 0.95rem; height: 48px; }
+.sheet-h1 { font-style: italic; font-size: 0.78rem; height: var(--sheet-h1); }
+.sheet-h2 { font-style: italic; font-size: 0.78rem; height: var(--sheet-h2); }
+.sheet-h3 { font-size: 0.95rem; height: var(--sheet-h3); }
 
 .sheet-num,
 .sheet-name,
@@ -697,12 +750,12 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 .sheet-num {
   font-size: 0.95rem;
   font-weight: 700;
-  height: 36px;
+  height: var(--sheet-h1);
   letter-spacing: 0.02em;
 }
 
 .sheet-name {
-  height: 56px;
+  height: var(--sheet-h2);
   font-size: 1rem;
   font-weight: 750;
   padding: 4px 6px;
@@ -723,14 +776,28 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 }
 
 .sheet-total {
-  font-size: 1.45rem;
+  font-size: 1.35rem;
   font-weight: 800;
-  height: 48px;
+  height: var(--sheet-h3);
   letter-spacing: -0.03em;
+  line-height: 1.05;
+  padding: 2px 2px;
+}
+
+.sheet-total-value { display: block; }
+
+.sheet-rank {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  margin-bottom: 1px;
+  opacity: 0.92;
 }
 
 .sheet-total.is-lead {
-  box-shadow: inset 0 0 0 3px var(--accent);
+  box-shadow: inset 0 0 0 3px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.16);
 }
 
 .sheet-cell {
@@ -738,8 +805,13 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   position: relative;
 }
 
-.sheet-cell.is-bid { filter: brightness(1.06); }
-.sheet-cell.is-tricks { filter: brightness(0.94); }
+.sheet-cell.is-bid {
+  height: 36px;
+}
+
+.sheet-cell.is-tricks {
+  height: 58px;
+}
 
 .sheet-cell input {
   display: block;
@@ -758,6 +830,17 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   user-select: text;
 }
 
+.sheet-cell.is-bid input {
+  min-height: 32px;
+  padding: 2px 4px;
+  font-size: 1.05rem;
+}
+
+.sheet-cell.is-tricks input {
+  min-height: 44px;
+  padding: 6px 4px 18px;
+}
+
 .sheet-cell input:focus {
   outline: 3px solid var(--accent);
   outline-offset: -3px;
@@ -768,42 +851,79 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   opacity: 0.85;
 }
 
+.sheet-sign {
+  display: none;
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  z-index: 1;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1;
+  background: rgba(28, 25, 21, 0.82);
+  color: #fffdf8;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.sheet-cell:focus-within .sheet-sign {
+  display: inline-flex;
+}
+
 .sheet-subscore {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 2px;
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 800;
   letter-spacing: 0.02em;
   pointer-events: none;
+  -webkit-text-stroke: 0.7px #000;
+  paint-order: stroke fill;
+  text-shadow:
+    -1px -1px 0 #000,
+     1px -1px 0 #000,
+    -1px  1px 0 #000,
+     1px  1px 0 #000,
+    -1px  0   0 #000,
+     1px  0   0 #000,
+     0   -1px 0 #000,
+     0    1px 0 #000,
+     0 0 2px rgba(255, 255, 255, 0.7);
 }
 
-.sheet-subscore.is-made { color: #0d5c32; }
-.sheet-subscore.is-miss { color: #8b2418; }
+.sheet-subscore.is-made { color: #16a34a; }
+.sheet-subscore.is-miss { color: #dc2626; }
 .sheet-subscore.is-skip { opacity: 0.45; }
 
 [data-theme="dark"] .sheet-subscore.is-made,
-:root:not([data-theme="light"]) .sheet-subscore.is-made { color: #7dcea0; }
+:root:not([data-theme="light"]) .sheet-subscore.is-made { color: #4ade80; }
 [data-theme="dark"] .sheet-subscore.is-miss,
-:root:not([data-theme="light"]) .sheet-subscore.is-miss { color: #f5b7b1; }
+:root:not([data-theme="light"]) .sheet-subscore.is-miss { color: #f87171; }
 
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .sheet-subscore.is-made { color: #0d5c32; }
-  :root:not([data-theme="dark"]) .sheet-subscore.is-miss { color: #8b2418; }
+  :root:not([data-theme="dark"]) .sheet-subscore.is-made { color: #16a34a; }
+  :root:not([data-theme="dark"]) .sheet-subscore.is-miss { color: #dc2626; }
 }
 
 .sheet-label { font-size: 0.8rem; font-weight: 700; }
 
 .sheet-add {
+  position: -webkit-sticky;
   position: sticky;
   right: 0;
-  top: 0;
   z-index: 5;
   width: 3.25rem;
   min-width: 3.25rem;
-  background: var(--bg-elev);
-  box-shadow: -4px 0 8px rgba(0, 0, 0, 0.05);
+  background: var(--sheet-corner-bg);
+  color: var(--sheet-corner-ink);
+  box-shadow: -4px 2px 8px rgba(0, 0, 0, 0.12);
   vertical-align: middle;
   text-align: center;
 }

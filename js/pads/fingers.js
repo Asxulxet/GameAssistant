@@ -217,6 +217,24 @@
 
   /* ---------- Play ---------- */
 
+  function anyHandScored(result) {
+    return (result.perRound || []).some(function (row) {
+      return (row || []).some(function (v) { return v != null; });
+    });
+  }
+
+  function leadersOf(result) {
+    if (!anyHandScored(result)) return [];
+    var best = Math.max.apply(null, result.totals);
+    if (!isFinite(best)) return [];
+    return result.totals.map(function (t, i) { return t === best ? i : -1; }).filter(function (i) { return i >= 0; });
+  }
+
+  function ranksOf(result) {
+    if (!anyHandScored(result)) return [];
+    return S.denseRanks(result.totals).map(S.ordinal);
+  }
+
   function renderPlay(el, game, emit) {
     migrate(game);
     var result = scored(game);
@@ -262,11 +280,8 @@
     Sheet.render(el, {
       columns: game.players,
       totals: result.totals,
-      leaders: (function () {
-        var best = Math.max.apply(null, result.totals);
-        if (!isFinite(best) || result.totals.every(function (t) { return t === 0; })) return [];
-        return result.totals.map(function (t, i) { return t === best ? i : -1; }).filter(function (i) { return i >= 0; });
-      })(),
+      leaders: leadersOf(result),
+      ranks: ranksOf(result),
       rows: rows,
       hint: "Hold a name to rename or remove. A made bid is +25; each trick off is −5. Leave a cell blank to skip.",
       canUndo: canUndo(game),
@@ -303,7 +318,7 @@
         pushUndo(game);
         game.rounds[hand][field][col] = parsed.value;
         var next = scored(game);
-        Sheet.updateTotals(el, next.totals);
+        Sheet.updateTotals(el, next.totals, leadersOf(next), ranksOf(next));
         var tricksRow = hand * 2 + 1;
         Sheet.updateSubscores(el, tricksRow, (next.perRound[hand] || []).map(function (s) {
           var sub = subscore(s);

@@ -149,8 +149,8 @@
   }
 
   function parseScore(raw) {
-    var text = String(raw == null ? "" : raw).trim();
-    if (text === "") return { ok: true, value: null };
+    var text = String(raw == null ? "" : raw).trim().replace(/[\u2212\u2013\u2014]/g, "-");
+    if (text === "" || text === "-") return { ok: true, value: null };
     var n = Number(text);
     if (!isFinite(n)) return { ok: false, error: "Enter a number." };
     return { ok: true, value: n };
@@ -270,7 +270,7 @@
       var winners = st.winners.map(function (i) { return game.players[i].name; });
       banner = winners.length === 1 ? winners[0] + " wins!" : "It's a tie: " + winners.join(" and ") + ".";
     }
-    var hint = "Hold a name to rename or remove. Tap + to add a player.";
+    var hint = "Hold a name to rename or remove. Tap a score, then \xb1 to make it negative.";
     if (st.target) {
       hint += " Playing to " + st.target + ", " + (st.winCondition === "low" ? "low" : "high") + " score wins.";
     }
@@ -328,6 +328,7 @@
       maxColumns: MAX_PLAYERS,
       canAddColumn: game.players.length < MAX_PLAYERS,
       canRemoveColumn: game.players.length > MIN_PLAYERS,
+      allowNegative: true,
       toolbar: [
         { id: "add-hand", label: "Add hand", onClick: function () {
           pushUndo(game);

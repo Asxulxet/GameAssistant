@@ -155,5 +155,47 @@
     return { totals: totals, perRound: perRound };
   };
 
+  /**
+   * Dense ranking (1, 2, 2, 3). Ties share a rank and the next rank is
+   * not skipped. High score wins unless preferHigh is false.
+   */
+  api.denseRanks = function (scores, preferHigh) {
+    var list = Array.isArray(scores) ? scores : [];
+    var items = list.map(function (s, i) {
+      return { i: i, s: Number(s) || 0 };
+    });
+    items.sort(function (a, b) {
+      if (a.s !== b.s) return preferHigh === false ? a.s - b.s : b.s - a.s;
+      return a.i - b.i;
+    });
+    var ranks = [];
+    var i;
+    for (i = 0; i < list.length; i++) ranks.push(0);
+    var rank = 0;
+    var prev = null;
+    for (i = 0; i < items.length; i++) {
+      if (i === 0 || items[i].s !== prev) rank += 1;
+      ranks[items[i].i] = rank;
+      prev = items[i].s;
+    }
+    return ranks;
+  };
+
+  api.ordinal = function (n) {
+    var num = Number(n);
+    if (!isFinite(num) || num <= 0) return "";
+    num = Math.floor(num);
+    var v = num % 100;
+    var suffix = "th";
+    if (v < 11 || v > 13) {
+      switch (num % 10) {
+        case 1: suffix = "st"; break;
+        case 2: suffix = "nd"; break;
+        case 3: suffix = "rd"; break;
+      }
+    }
+    return num + suffix;
+  };
+
   return api;
 });

@@ -34,17 +34,70 @@
     return api.PALETTE[index % api.PALETTE.length];
   };
 
-  api.inkFor = function (bg) {
+  function parseHex(bg) {
     var hex = String(bg || "").replace("#", "");
     if (hex.length === 3) {
       hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
     }
-    if (hex.length !== 6) return "#1c1915";
-    var r = parseInt(hex.slice(0, 2), 16) / 255;
-    var g = parseInt(hex.slice(2, 4), 16) / 255;
-    var b = parseInt(hex.slice(4, 6), 16) / 255;
-    var y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    return y > 0.45 ? "#1c1915" : "#fffdf8";
+    if (hex.length !== 6) return null;
+    return {
+      r: parseInt(hex.slice(0, 2), 16),
+      g: parseInt(hex.slice(2, 4), 16),
+      b: parseInt(hex.slice(4, 6), 16)
+    };
+  }
+
+  function toHex(r, g, b) {
+    function h(n) {
+      var s = Math.round(Math.max(0, Math.min(255, n))).toString(16).toUpperCase();
+      return s.length === 1 ? "0" + s : s;
+    }
+    return "#" + h(r) + h(g) + h(b);
+  }
+
+  api.mixHex = function (hex, target, amount) {
+    var a = parseHex(hex);
+    var b = parseHex(target);
+    var t = Math.max(0, Math.min(1, Number(amount) || 0));
+    if (!a || !b) return hex;
+    return toHex(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
+  };
+
+  api.luminance = function (bg) {
+    var c = parseHex(bg);
+    if (!c) return 1;
+    return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
+  };
+
+  api.inkFor = function (bg) {
+    return api.luminance(bg) > 0.45 ? "#1c1915" : "#fffdf8";
+  };
+
+  // Header is mixed toward black; body stripes are mixed toward white so
+  // both stripe shades stay lighter than the header, including the black column.
+  api.HEADER_SHADE = 0.32;
+  api.STRIPE_LIGHT = 0.26;
+  api.STRIPE_DARK = 0.10;
+
+  api.headerColor = function (index) {
+    return api.mixHex(api.columnColor(index), "#000000", api.HEADER_SHADE);
+  };
+
+  api.rowColor = function (index, stripe) {
+    return api.mixHex(api.columnColor(index), "#FFFFFF", stripe ? api.STRIPE_DARK : api.STRIPE_LIGHT);
+  };
+
+  /**
+   * Flip the sign of a typed score. Empty or 0 becomes a leading minus
+   * (so the next digits are negative); a lone minus clears the field.
+   */
+  api.toggleSign = function (raw) {
+    var text = String(raw == null ? "" : raw).trim().replace(/[\u2212\u2013\u2014]/g, "-");
+    if (text === "" || text === "0" || text === "0." || text === "+0") return "-";
+    if (text === "-") return "";
+    if (text.charAt(0) === "-") return text.slice(1);
+    if (text.charAt(0) === "+") return "-" + text.slice(1);
+    return "-" + text;
   };
 
   /**
@@ -248,6 +301,8 @@
    * opts.columns: [{ id, name }]
    * opts.totals: number[]
    * opts.leaders: number[] (optional highlight)
+   * opts.ranks: string[] (optional "1st"/"2nd"/... labels above totals)
+   * opts.allowNegative: show a ± toggle so scores can be entered as negatives
    * opts.rows: [{ id, label, tone?: "bid"|"tricks"|"plain", cells: [{ value, min, max, aria, subtitle, subtitleClass }] }]
    * opts.corner: { top, mid, bottom } labels (default Team # / Players: / Total)
    * opts.onCell: function(rowIndex, colIndex, rawValue)
@@ -267,36 +322,41 @@
     var canAdd = opts.canAddColumn !== false && columns.length < (opts.maxColumns || api.MAX_COLUMNS);
     var canRemove = opts.canRemoveColumn !== false && columns.length > (opts.minColumns || api.MIN_COLUMNS);
 
-    function colStyle(i) {
-      var bg = api.columnColor(i);
+    function colStyle(i, role) {
+      var bg = role === "header" ? api.headerColor(i) : api.rowColor(i, role === "dark" ? 1 : 0);
       var ink = api.inkFor(bg);
       return 'style="--col-bg:' + bg + ";--col-ink:" + ink + '"';
     }
 
     var numCells = columns.map(function (col, i) {
-      return '<th class="sheet-num" ' + colStyle(i) + ' scope="col">#' + (i + 1) + "</th>";
+      return '<th class="sheet-num" ' + colStyle(i, "header") + ' scope="col">#' + (i + 1) + "</th>";
     }).join("");
 
     var nameCells = columns.map(function (col, i) {
       return (
-        '<th class="sheet-name" ' + colStyle(i) + ' data-col="' + i + '" scope="col" tabindex="0" ' +
+        '<th class="sheet-name" ' + colStyle(i, "header") + ' data-col="' + i + '" scope="col" tabindex="0" ' +
           'aria-label="' + escapeHtml(col.name) + '. Hold to rename or remove.">' +
           '<span class="sheet-name-text">' + escapeHtml(col.name) + "</span>" +
         "</th>"
       );
     }).join("");
 
+    var ranks = opts.ranks || [];
     var totalCells = columns.map(function (col, i) {
       var lead = leaders.indexOf(i) !== -1 ? " is-lead" : "";
+      var rankLabel = ranks[i] ? escapeHtml(ranks[i]) : "";
+      var rankHtml = rankLabel ? '<span class="sheet-rank">' + rankLabel + "</span>" : "";
       return (
-        '<td class="sheet-total' + lead + '" ' + colStyle(i) + ' data-total="' + i + '">' +
-          (totals[i] != null ? totals[i] : 0) +
+        '<td class="sheet-total' + lead + (rankLabel ? " has-rank" : "") + '" ' + colStyle(i, "header") + ' data-total="' + i + '">' +
+          rankHtml +
+          '<span class="sheet-total-value">' + (totals[i] != null ? totals[i] : 0) + "</span>" +
         "</td>"
       );
     }).join("");
 
     var body = rows.map(function (row, r) {
       var tone = row.tone ? " is-" + row.tone : "";
+      var stripe = row.tone === "bid" ? 0 : row.tone === "tricks" ? 1 : (r % 2);
       var cells = (row.cells || []).map(function (cell, c) {
         var value = cell.value == null || cell.value === "" ? "" : cell.value;
         var sub = cell.subtitle != null && cell.subtitle !== ""
@@ -307,11 +367,17 @@
         var max = cell.max != null ? ' max="' + cell.max + '"' : "";
         var aria = cell.aria ? ' aria-label="' + escapeHtml(cell.aria) + '"' : "";
         var readonly = cell.readonly ? " readonly" : "";
+        var mode = opts.allowNegative ? "decimal" : "numeric";
+        var pattern = opts.allowNegative ? ' pattern="-?[0-9]*[.]?[0-9]*"' : ' pattern="[0-9]*"';
+        var signBtn = opts.allowNegative
+          ? '<button type="button" class="sheet-sign" tabindex="-1" aria-label="Toggle negative">\xb1</button>'
+          : "";
         return (
-          '<td class="sheet-cell' + tone + '" ' + colStyle(c) + ">" +
-            '<input type="text" inputmode="numeric" enterkeyhint="next" pattern="[0-9-]*" ' +
+          '<td class="sheet-cell' + tone + '" ' + colStyle(c, stripe ? "dark" : "light") + ">" +
+            '<input type="text" inputmode="' + mode + '" enterkeyhint="next"' + pattern + " " +
               'data-row="' + r + '" data-col="' + c + '" value="' + escapeHtml(value) + '"' +
               min + max + aria + readonly + ">" +
+            signBtn +
             sub +
           "</td>"
         );
@@ -354,18 +420,20 @@
               "<tr>" +
                 '<th class="sheet-corner sheet-h1">' + escapeHtml(corner.top) + "</th>" +
                 numCells +
-                '<th class="sheet-add" rowspan="3">' +
+                '<th class="sheet-add sheet-add-top"></th>' +
+              "</tr>" +
+              "<tr>" +
+                '<th class="sheet-corner sheet-h2">' + escapeHtml(corner.mid) + "</th>" +
+                nameCells +
+                '<th class="sheet-add sheet-add-mid">' +
                   '<button type="button" class="sheet-add-btn" id="sheet-add-col" aria-label="Add player"' +
                     (canAdd ? "" : " disabled") + ">+</button>" +
                 "</th>" +
               "</tr>" +
               "<tr>" +
-                '<th class="sheet-corner sheet-h2">' + escapeHtml(corner.mid) + "</th>" +
-                nameCells +
-              "</tr>" +
-              "<tr>" +
                 '<th class="sheet-corner sheet-h3">' + escapeHtml(corner.bottom) + "</th>" +
                 totalCells +
+                '<th class="sheet-add sheet-add-bot"></th>' +
               "</tr>" +
             "</thead>" +
             "<tbody>" + body + "</tbody>" +
@@ -424,16 +492,47 @@
       });
     });
 
+    el.querySelectorAll(".sheet-sign").forEach(function (btn) {
+      btn.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var input = btn.parentElement && btn.parentElement.querySelector("input");
+        if (!input || input.readOnly) return;
+        input.value = api.toggleSign(input.value);
+        if (input.value !== "-" && input.value !== "") {
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        input.focus();
+      });
+    });
+
     return { scroll: scroll, el: el };
   };
 
-  api.updateTotals = function (root, totals, leaders) {
+  api.updateTotals = function (root, totals, leaders, ranks) {
     leaders = leaders || [];
+    ranks = ranks || [];
     root.querySelectorAll("[data-total]").forEach(function (cell) {
       var i = Number(cell.getAttribute("data-total"));
-      cell.textContent = totals[i] != null ? totals[i] : 0;
+      var valueEl = cell.querySelector(".sheet-total-value");
+      if (valueEl) valueEl.textContent = totals[i] != null ? totals[i] : 0;
+      else cell.textContent = totals[i] != null ? totals[i] : 0;
       if (leaders.indexOf(i) !== -1) cell.classList.add("is-lead");
       else cell.classList.remove("is-lead");
+      var rankEl = cell.querySelector(".sheet-rank");
+      var rankLabel = ranks[i] || "";
+      if (rankLabel) {
+        if (!rankEl) {
+          rankEl = document.createElement("span");
+          rankEl.className = "sheet-rank";
+          cell.insertBefore(rankEl, cell.firstChild);
+        }
+        rankEl.textContent = rankLabel;
+        cell.classList.add("has-rank");
+      } else if (rankEl) {
+        rankEl.remove();
+        cell.classList.remove("has-rank");
+      }
     });
   };
 

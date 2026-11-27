@@ -1,7 +1,7 @@
 /* Games Assistant service worker.
  * All asset paths are relative so this works from a GitHub Pages project subpath.
  */
-const CACHE = "games-assistant-v2";
+const CACHE = "games-assistant-v3";
 const ASSETS = [
   "./",
   "./index.html",
