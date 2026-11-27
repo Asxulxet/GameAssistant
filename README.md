@@ -2,12 +2,12 @@
 
 A static, mobile-friendly scorekeeping web app. It is meant to be hosted on GitHub Pages — no build step, no bundler, and no external CDN.
 
-The **Generic**, **Fingers**, and **Rook** scorekeepers are fully working, on a shared card-game score pad (colored team columns, names and running totals at the top, hands down the left). Hearts, Sheep’s Head, Spades, and Settlers of Catan are listed as **Coming soon** — each already has its own module under `js/pads/`.
+The **Generic**, **Fingers**, **Rook**, and **Sheep's Head** scorekeepers are fully working, on a shared card-game score pad (colored team columns, names and running totals at the top, hands down the left). Hearts, Spades, and Settlers of Catan are listed as **Coming soon** — each already has its own module under `js/pads/`.
 
 ## Features
 
 - Home screen with every planned game, plus a Resume list for in-progress games.
-- Shared card-game score pad (used by Generic, Fingers, and Rook)
+- Shared card-game score pad (used by Generic, Fingers, Rook, and Sheep's Head)
   - Color-coded team columns (`#1`, `#2`, …) in the familiar 8-color palette.
   - Player names and a running total at the top, hand numbers down the left.
   - Frozen header (team #, names, and running totals) and frozen first column; the top-left corner stays put while you scroll in either direction.
@@ -29,6 +29,15 @@ The **Generic**, **Fingers**, and **Rook** scorekeepers are fully working, on a 
   - A team that makes its bid keeps the points it took; a set bidding team scores exactly −bid. No last-trick or “took everything” bonus.
   - Play to 300, 500, or a custom target. **First to target** (default) awards the win to the first team that reaches it, or the highest total if more than one does so on the same hand. **Bid out** requires a team to be the bidder and make its bid on the hand that takes it to the target.
   - Dense ranks appear above totals once a hand is scored. The top-left 3×3 corner (hand #, Trump, and Bid columns across the name header rows) is filled by an original Rook-inspired badge: a medium royal-blue field, white ROOK lettering, and a black crow-like bird holding a fanned hand of cards. It is not a copy of the licensed logo.
+- **Sheep's Head**
+  - Always four individual players. Games start with 1 hand and auto-add as you play.
+  - Each hand, tap a player's cell to toggle **Partner** or **Anti-Partner** (a blank role plays as Anti-Partner). At most two players can be Partners.
+  - Then choose a result: **Over Half**, **All**, **Shnider**, or **No Shnider**. The winning team (Partners with 61+, or Anti-Partners with 60+) marks Over Half. Partners mark All if they took all 120. The losing team marks Shnider if it took 31+ points, or No Shnider if not. A selection is copied to teammates.
+  - Sides go to every player on the winning team (losers get 0, no penalties): two Partners win 1 or 2 sides (loser Shnider / No Shnider), or 4 if they mark All; a solo Partner wins 2, 4, or 8; Anti-Partners win 2 or 4. All is only valid for Partners. When Partners mark All, the other team's marks can be left blank.
+  - A hand is scored once the selections are consistent. A small warning appears if they conflict, or if an Anti-Partner picks All.
+  - With zero Partners (sometimes used late in a game after two players already have three boxes), each player is scored individually: Over Half is 2 sides, Shnider or No Shnider is 0.
+  - Totals are drawn as boxes of four sides (top, right, bottom, left) plus a small number, and cap at 12 sides (three full boxes). Extra sides are discarded.
+  - The game ends when only one player has fewer than 12 sides; a banner names the loser.
 - Game state is saved in `localStorage`. You can leave, come back, and resume, or start a new game.
 - Installable as a Progressive Web App on Android and iOS (Add to Home Screen), with offline caching of the app files.
 
@@ -50,7 +59,7 @@ python3 -m http.server 8080 --directory .
 
 If you open the site over HTTPS (as GitHub Pages does), Android Chrome can offer **Install app**. On iPhone and iPad, open the site in Safari, tap **Share**, then **Add to Home Screen**.
 
-When updating an already-hosted or installed copy, upload **every app file** (not only the files that changed). The installed app is served by a service worker; a partial upload can leave a mixed cache. After uploading, reopen the app once so it can pick up `games-assistant-v8`.
+When updating an already-hosted or installed copy, upload **every app file** (not only the files that changed). The installed app is served by a service worker; a partial upload can leave a mixed cache. After uploading, reopen the app once so it can pick up `games-assistant-v9`.
 
 
 ## Adding a game pad later
@@ -74,7 +83,7 @@ When updating an already-hosted or installed copy, upload **every app file** (no
 node tests/run.js
 ```
 
-These checks cover generic, Fingers, and Rook scoring, win conditions, auto-adding hands, dense ranking, the long-press controller, header contrast, and the PWA files (manifest, icons, iOS meta tags, service-worker cache list).
+These checks cover generic, Fingers, Rook, and Sheep's Head scoring, win conditions, auto-adding hands, dense ranking, the long-press controller, header contrast, and the PWA files (manifest, icons, iOS meta tags, service-worker cache list).
 
 ## Privacy
 

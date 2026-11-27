@@ -240,7 +240,7 @@
 
     main.innerHTML =
       installHintHtml() +
-      '<p class="lede">Keep score at the table. Generic, Fingers, and Rook are ready; more tailored pads are on the way.</p>' +
+      '<p class="lede">Keep score at the table. Generic, Fingers, Rook, and Sheep\'s Head are ready; more tailored pads are on the way.</p>' +
       resumeHtml +
       '<h2 class="section-title">Games</h2>' +
       '<div class="game-grid">' + cards + "</div>";

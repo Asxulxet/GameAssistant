@@ -28,6 +28,29 @@
   api.LONG_PRESS_MS = 500;
   api.LONG_PRESS_SLOP = 12;
   api.MAX_COLUMNS = 12;
+  api.MAX_SIDE_BOXES = 3;
+
+  /** Draw 0–12 sides as progressive boxes (top, right, bottom, left) plus a numeral. */
+  api.sideBoxesHtml = function (sides) {
+    var n = Number(sides);
+    if (!isFinite(n) || n < 0) n = 0;
+    n = Math.min(12, Math.floor(n));
+    var html = '<div class="side-boxes" aria-label="' + n + " side" + (n === 1 ? "" : "s") + '">';
+    var boxes = n === 0 ? 0 : Math.ceil(n / 4);
+    var b, s;
+    for (b = 0; b < boxes; b++) {
+      s = Math.min(4, n - b * 4);
+      html += '<span class="side-box' +
+        (s >= 1 ? " has-t" : "") +
+        (s >= 2 ? " has-r" : "") +
+        (s >= 3 ? " has-b" : "") +
+        (s >= 4 ? " has-l" : "") +
+        '"></span>';
+    }
+    html += '<span class="side-num">' + n + "</span></div>";
+    return html;
+  };
+
   api.MIN_COLUMNS = 1;
 
   api.columnColor = function (index) {
@@ -433,7 +456,7 @@
    * opts.onUndo, opts.canUndo
    * opts.canAddColumn, opts.canRemoveColumn
    * opts.toolbar: extra HTML or buttons [{ id, label, className, disabled }]
-   * opts.banner, opts.hint, opts.footer
+   * opts.banner, opts.hint, opts.footer, opts.totalHtml, opts.boxes, opts.onRole; cells may set options for a select
    */
   api.render = function (el, opts) {
     opts = opts || {};
@@ -450,10 +473,13 @@
     var leadColumns = opts.leadColumns || [];
     var logoHtml = (corner && corner.topHtml) || opts.cornerHtml || "";
     var showLogoSlot = !!(logoHtml && hasLeads && hasPartners);
+    var hasBoxes = !!(opts.boxes || (opts.totalHtml && opts.totalHtml.length));
     var tableClass = "score-sheet" + (hasPartners ? " has-partners" : "") +
-      (hasLeads ? " has-leads" : "") + (logoHtml ? " has-logo" : "");
+      (hasLeads ? " has-leads" : "") + (logoHtml ? " has-logo" : "") +
+      (hasBoxes ? " has-boxes" : "");
     var wrapClass = "sheet-wrap" + (hasPartners ? " has-partners" : "") +
-      (hasLeads ? " has-leads" : "") + (logoHtml ? " has-logo" : "");
+      (hasLeads ? " has-leads" : "") + (logoHtml ? " has-logo" : "") +
+      (hasBoxes ? " has-boxes" : "");
 
     function addCell(extraClass, inner) {
       if (!showAdd) return "";
@@ -536,14 +562,19 @@
     var partnerCells = hasPartners ? nameCellsFor(1) : "";
 
     var ranks = opts.ranks || [];
+    var totalHtml = opts.totalHtml || [];
     var totalCells = columns.map(function (col, i) {
       var lead = leaders.indexOf(i) !== -1 ? " is-lead" : "";
       var rankLabel = ranks[i] ? escapeHtml(ranks[i]) : "";
       var rankHtml = rankLabel ? '<span class="sheet-rank">' + rankLabel + "</span>" : "";
+      var valueHtml = totalHtml[i] != null
+        ? totalHtml[i]
+        : '<span class="sheet-total-value">' + (totals[i] != null ? totals[i] : 0) + "</span>";
       return (
-        '<td class="sheet-total' + lead + (rankLabel ? " has-rank" : "") + '" ' + colStyle(i, "header") + ' data-total="' + i + '">' +
+        '<td class="sheet-total' + lead + (rankLabel ? " has-rank" : "") + (totalHtml[i] != null ? " has-boxes" : "") + '" ' +
+          colStyle(i, "header") + ' data-total="' + i + '">' +
           rankHtml +
-          '<span class="sheet-total-value">' + (totals[i] != null ? totals[i] : 0) + "</span>" +
+          valueHtml +
         "</td>"
       );
     }).join("");
@@ -566,15 +597,33 @@
         var signBtn = opts.allowNegative
           ? '<button type="button" class="sheet-sign" tabindex="-1" aria-label="Toggle negative">\xb1</button>'
           : "";
-        return (
-          '<td class="sheet-cell' + tone + '" ' + colStyle(c, stripe ? "dark" : "light") + ">" +
+        var prefix = cell.prefixHtml || "";
+        var options = cell.options;
+        var stack = !!(prefix || cell.stack || options);
+        var control;
+        if (options) {
+          control = '<select class="sheet-select" data-row="' + r + '" data-col="' + c + '"' + aria + ">";
+          options.forEach(function (opt) {
+            var val = opt && opt.value != null ? String(opt.value) : "";
+            var lab = opt && opt.label != null ? String(opt.label) : val;
+            control += '<option value="' + escapeHtml(val) + '"' +
+              (String(value) === val ? " selected" : "") + ">" +
+              escapeHtml(lab) + "</option>";
+          });
+          control += "</select>";
+        } else {
+          control =
             '<input type="text" inputmode="' + mode + '" enterkeyhint="next"' + pattern + " " +
               'data-row="' + r + '" data-col="' + c + '" value="' + escapeHtml(value) + '"' +
-              min + max + aria + readonly + ">" +
-            signBtn +
-            sub +
+              min + max + aria + readonly + ">";
+        }
+        var inner = prefix + control + (options ? "" : signBtn) + sub;
+        return (
+          '<td class="sheet-cell' + tone + (stack ? " has-stack" : "") + '" ' + colStyle(c, stripe ? "dark" : "light") + ">" +
+            (stack ? '<div class="sheet-cell-stack">' + inner + "</div>" : inner) +
           "</td>"
         );
+
       }).join("");
       var check = "";
       if (row.check) {
@@ -750,6 +799,22 @@
       });
       input.addEventListener("focus", function () {
         input.select();
+      });
+    });
+
+    el.querySelectorAll(".sheet-cell select").forEach(function (sel) {
+      sel.addEventListener("change", function () {
+        if (opts.onCell) {
+          opts.onCell(Number(sel.getAttribute("data-row")), Number(sel.getAttribute("data-col")), sel.value);
+        }
+      });
+    });
+
+    el.querySelectorAll(".role-toggle").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (opts.onRole) {
+          opts.onRole(Number(btn.getAttribute("data-row")), Number(btn.getAttribute("data-col")));
+        }
       });
     });
 

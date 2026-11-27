@@ -3,7 +3,7 @@
  * Network-first for same-origin GET so a newly uploaded build is picked up;
  * the cache is used when offline.
  */
-const CACHE = "games-assistant-v8";
+const CACHE = "games-assistant-v9";
 const ASSETS = [
   "./",
   "./index.html",

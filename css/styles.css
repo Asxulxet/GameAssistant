@@ -1320,3 +1320,132 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   font-family: var(--mono);
   overflow: auto;
 }
+
+/* ---------- Sheep's Head sides / roles ---------- */
+
+.score-sheet.has-boxes { --sheet-h3: 48px; }
+
+.sheet-total.has-boxes {
+  padding: 2px 3px;
+}
+
+.side-boxes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  line-height: 1;
+}
+
+.side-box {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+}
+
+.side-box.has-t { border-top-color: currentColor; }
+.side-box.has-r { border-right-color: currentColor; }
+.side-box.has-b { border-bottom-color: currentColor; }
+.side-box.has-l { border-left-color: currentColor; }
+
+.side-num {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin-left: 1px;
+}
+
+.sheet-cell.has-stack {
+  height: auto;
+  min-height: 72px;
+  padding: 3px 3px 14px;
+  vertical-align: middle;
+}
+
+.sheet-cell.has-stack .sheet-subscore {
+  bottom: 1px;
+  font-size: 0.62rem;
+}
+
+.sheet-cell-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
+}
+
+.sheet-cell-stack input {
+  min-height: 26px;
+  font-size: 0.95rem;
+}
+
+.sheet-cell-stack input[readonly] {
+  opacity: 0.85;
+}
+
+.role-toggle {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 4px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: 0;
+  background: rgba(28, 25, 21, 0.1);
+  color: inherit;
+  white-space: nowrap;
+}
+
+.role-toggle.is-partner {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.role-toggle.is-anti {
+  background: rgba(28, 25, 21, 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .role-toggle.is-anti {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+:root[data-theme="dark"] .role-toggle.is-anti {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+
+.sheet-select {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 2px 0 2px 3px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  color: inherit;
+  font: inherit;
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  max-width: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sheet-select {
+    background: rgba(0, 0, 0, 0.28);
+  }
+}
+
+:root[data-theme="dark"] .sheet-select {
+  background: rgba(0, 0, 0, 0.28);
+}
