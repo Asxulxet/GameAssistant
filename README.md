@@ -2,7 +2,7 @@
 
 A static, mobile-friendly scorekeeping web app. It is meant to be hosted on GitHub Pages — no build step, no bundler, and no external CDN.
 
-The **Generic**, **Fingers**, **Rook**, and **Sheep's Head** scorekeepers are fully working, on a shared card-game score pad (colored team columns, names and running totals at the top, hands down the left). Hearts, Spades, and Settlers of Catan are listed as **Coming soon** — each already has its own module under `js/pads/`.
+The **Generic**, **Fingers**, **Rook**, **Sheep's Head**, and **Settlers of Catan** pads are fully working. Hearts and Spades are listed as **Coming soon** — each already has its own module under `js/pads/`.
 
 ## Features
 
@@ -38,6 +38,12 @@ The **Generic**, **Fingers**, **Rook**, and **Sheep's Head** scorekeepers are fu
   - With zero Partners (sometimes used late in a game after two players already have three boxes), each player is scored individually: Over Half is 2 sides, Shnider or No Shnider is 0.
   - Totals are drawn as boxes of four sides (top, right, bottom, left) plus a small number, and cap at 12 sides (three full boxes). Extra sides are discarded.
   - The game ends when only one player has fewer than 12 sides; a banner names the loser.
+- **Settlers of Catan**
+  - Interactive pointy-top hex board and per-roll resource/commodity production tracker (adapted from the user's Catan workbook).
+  - Supports 2–6 players in the six Catan colors (White, Blue, Green, Brown, Orange, Red), Standard 19-hex and 5–6 Player 30-hex prefilled islands, and a Custom board whose rows (3–12) and columns (3–14) you choose, starting either prefilled with land or as blank ocean.
+  - Rotate the board in 60° steps with ⟲ 60° / ⟳ 60°. Labels stay upright, and the rotation is saved with the game.
+  - Tap any hex to set its tile (Hill, Forest, Pasture, Field, Mountain, Gold Field, Desert, or Ocean), number (2–12), or move the Robber. Tap any buildable corner to place or upgrade a Settlement or City.
+  - Tap a dice roll (2–12) to highlight matching tiles and display what each player collects, with a live **Cities & Knights** toggle for Cloth, Coins, and Paper.
 - Game state is saved in `localStorage`. You can leave, come back, and resume, or start a new game.
 - Installable as a Progressive Web App on Android and iOS (Add to Home Screen), with offline caching of the app files.
 
@@ -59,7 +65,7 @@ python3 -m http.server 8080 --directory .
 
 If you open the site over HTTPS (as GitHub Pages does), Android Chrome can offer **Install app**. On iPhone and iPad, open the site in Safari, tap **Share**, then **Add to Home Screen**.
 
-When updating an already-hosted or installed copy, upload **every app file** (not only the files that changed). The installed app is served by a service worker; a partial upload can leave a mixed cache. After uploading, reopen the app once so it can pick up `games-assistant-v9`.
+When updating an already-hosted or installed copy, upload **every app file** (not only the files that changed). The installed app is served by a service worker; a partial upload can leave a mixed cache. After uploading, reopen the app once so it can pick up `games-assistant-v11`.
 
 
 ## Adding a game pad later
