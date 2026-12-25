@@ -205,8 +205,8 @@
             '<button type="button" class="btn btn-primary btn-block" id="start-game">Start game</button>' +
           "</div>" +
         "</section>";
-      bindSetup(el, draft, emit, paint);
     }
+    bindSetup(el, draft, emit, paint);
     paint();
   }
 
@@ -220,10 +220,12 @@
   }
 
   function bindSetup(el, draft, emit, paint) {
-    el.querySelector("#player-list").addEventListener("input", function (ev) {
-      if (ev.target.getAttribute("data-role") === "name") {
-        var i = Number(ev.target.closest(".player-row").getAttribute("data-index"));
-        draft.players[i].name = ev.target.value;
+    el.addEventListener("input", function (ev) {
+      if (ev.target.getAttribute && ev.target.getAttribute("data-role") === "name") {
+        var row = ev.target.closest(".player-row");
+        if (!row) return;
+        var i = Number(row.getAttribute("data-index"));
+        if (draft.players[i]) draft.players[i].name = ev.target.value;
       }
     });
     el.addEventListener("click", function (ev) {

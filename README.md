@@ -40,7 +40,7 @@ The **Generic**, **Fingers**, **Rook**, **Sheep's Head**, and **Settlers of Cata
   - The game ends when only one player has fewer than 12 sides; a banner names the loser.
 - **Settlers of Catan**
   - Interactive pointy-top hex board and per-roll resource/commodity production tracker (adapted from the user's Catan workbook).
-  - Supports 2–6 players in the six Catan colors (White, Blue, Green, Brown, Orange, Red), Standard 19-hex and 5–6 Player 30-hex prefilled islands, and a Custom board whose rows (3–12) and columns (3–14) you choose, starting either prefilled with land or as blank ocean.
+  - Supports 2–8 players in eight colors (White, Blue, Green, Brown, Orange, Red, Purple, Gray). Players can be added, renamed, recolored, or removed during a game. Standard is the 3×3×3 19-hex island, 5–6 Player is the 3×4×4 30-hex island, and Custom uses three side lengths A, B, and C (each 2–8), starting prefilled with land or as blank ocean. The board can be zoomed from 75% to 250%.
   - Rotate the board in 60° steps with ⟲ 60° / ⟳ 60°. Labels stay upright, and the rotation is saved with the game.
   - Tap any hex to set its tile (Hill, Forest, Pasture, Field, Mountain, Gold Field, Desert, or Ocean), number (2–12), or move the Robber. Tap any buildable corner to place or upgrade a Settlement or City.
   - Tap a dice roll (2–12) to highlight matching tiles and display what each player collects, with a live **Cities & Knights** toggle for Cloth, Coins, and Paper.
@@ -65,7 +65,7 @@ python3 -m http.server 8080 --directory .
 
 If you open the site over HTTPS (as GitHub Pages does), Android Chrome can offer **Install app**. On iPhone and iPad, open the site in Safari, tap **Share**, then **Add to Home Screen**.
 
-When updating an already-hosted or installed copy, upload **every app file** (not only the files that changed). The installed app is served by a service worker; a partial upload can leave a mixed cache. After uploading, reopen the app once so it can pick up `games-assistant-v11`.
+When updating an already-hosted or installed copy, upload **every app file** (not only the files that changed). The installed app is served by a service worker; a partial upload can leave a mixed cache. After uploading, reopen the app once so it can pick up `games-assistant-v12`.
 
 
 ## Adding a game pad later

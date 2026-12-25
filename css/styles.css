@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 /* Games Assistant — mobile-first, dark/light, large touch targets */
 
 :root {
@@ -1856,3 +1857,50 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
   font-weight: 800;
   text-align: center;
 }
+
+.resume-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+}
+.resume-chevron { font-size: 1rem; }
+.resume-list[hidden] { display: none; }
+
+.catan-custom-dims.is-abc { grid-template-columns: 1fr 1fr 1fr; }
+.catan-hex-count {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  font-weight: 750;
+  color: var(--ink-soft);
+}
+button.catan-payout-row {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.catan-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.catan-zoom-btn { min-width: 42px; font-weight: 800; }
+.catan-zoom-reset { min-width: 64px; font-weight: 800; }
+.catan-add-player-play { margin-left: auto; }
+.catan-board-scroll {
+  touch-action: pan-x pan-y;
+  max-height: 72vh;
+}
+.catan-svg { touch-action: pan-x pan-y; }

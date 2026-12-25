@@ -12,6 +12,7 @@
   var themeBtn = document.getElementById("btn-theme");
 
   var view = { name: "home", type: null, game: null, draft: null };
+  var resumeExpanded = false;
   var deferredPrompt = null;
 
   /* ---------- Theme ---------- */
@@ -207,7 +208,12 @@
     var resume = store.listGames().filter(function (g) { return g.status === "in-progress"; });
     var resumeHtml = "";
     if (resume.length) {
-      resumeHtml = '<h2 class="section-title">Resume</h2><div class="resume-list">';
+      resumeHtml =
+        '<button type="button" class="resume-toggle" id="resume-toggle" aria-expanded="' + (resumeExpanded ? "true" : "false") + '" aria-controls="resume-list">' +
+          '<span>Resume a game (' + resume.length + ")</span>" +
+          '<span class="resume-chevron" aria-hidden="true">' + (resumeExpanded ? "▾" : "▸") + "</span>" +
+        "</button>" +
+        '<div class="resume-list" id="resume-list"' + (resumeExpanded ? "" : " hidden") + ">";
       resume.forEach(function (g) {
         var pad = pads.get(g.type);
         var name = pad ? pad.name : g.type;
@@ -247,6 +253,13 @@
 
     bindInstallHint(main);
 
+    var resumeToggle = main.querySelector("#resume-toggle");
+    if (resumeToggle) {
+      resumeToggle.addEventListener("click", function () {
+        resumeExpanded = !resumeExpanded;
+        render();
+      });
+    }
     main.querySelectorAll("[data-open]").forEach(function (btn) {
       btn.addEventListener("click", function () { openType(btn.getAttribute("data-open")); });
     });

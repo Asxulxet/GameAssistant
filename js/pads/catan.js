@@ -11,7 +11,7 @@
 
   var S = root.GamesAssistant;
   var MIN_PLAYERS = 2;
-  var MAX_PLAYERS = 6;
+  var MAX_PLAYERS = 8;
   var undoStacks = {};
 
   function uid() {
@@ -42,6 +42,13 @@
       game.players = defaultPlayers();
     }
     game.players = game.players.slice(0, MAX_PLAYERS).map(normalizePlayer);
+    if (game.shape && game.shape.a && game.shape.b && game.shape.c) {
+      game.shape = {
+        a: S.catanClampDim(game.shape.a, S.CATAN_MIN_SIDE, S.CATAN_MAX_SIDE, 3),
+        b: S.catanClampDim(game.shape.b, S.CATAN_MIN_SIDE, S.CATAN_MAX_SIDE, 3),
+        c: S.catanClampDim(game.shape.c, S.CATAN_MIN_SIDE, S.CATAN_MAX_SIDE, 3)
+      };
+    }
     if (!game.rows || !game.cols) {
       var preset = S.catanPresetBoard(game.preset || "standard");
       game.rows = preset.rows;
@@ -77,17 +84,20 @@
     var presetName = draft.preset || "standard";
     var board;
     if (presetName === "custom") {
-      var rows = Number(draft.customRows);
-      var cols = Number(draft.customCols);
-      if (!isFinite(rows) || Math.round(rows) !== rows || rows < S.CATAN_MIN_ROWS || rows > S.CATAN_MAX_ROWS) {
-        return { ok: false, error: "Rows must be a whole number from " + S.CATAN_MIN_ROWS + " to " + S.CATAN_MAX_ROWS + "." };
+      var sides = [draft.customA, draft.customB, draft.customC];
+      var labels = ["A", "B", "C"];
+      for (var si = 0; si < 3; si++) {
+        var side = Number(sides[si]);
+        if (!isFinite(side) || Math.round(side) !== side || side < S.CATAN_MIN_SIDE || side > S.CATAN_MAX_SIDE) {
+          return { ok: false, error: "Side " + labels[si] + " must be a whole number from " + S.CATAN_MIN_SIDE + " to " + S.CATAN_MAX_SIDE + "." };
+        }
       }
-      if (!isFinite(cols) || Math.round(cols) !== cols || cols < S.CATAN_MIN_COLS || cols > S.CATAN_MAX_COLS) {
-        return { ok: false, error: "Columns must be a whole number from " + S.CATAN_MIN_COLS + " to " + S.CATAN_MAX_COLS + "." };
-      }
-      board = S.catanCustomBoard(rows, cols, draft.customFill === "ocean" ? "ocean" : "land");
+      board = S.catanShapeBoard(Number(draft.customA), Number(draft.customB), Number(draft.customC), draft.customFill === "ocean" ? "ocean" : "land");
+    } else if (presetName === "expanded") {
+      board = S.catanShapeBoard(3, 4, 4, "land", "expanded");
     } else {
-      board = S.catanPresetBoard(presetName);
+      presetName = "standard";
+      board = S.catanShapeBoard(3, 3, 3, "land", "standard");
     }
     return {
       ok: true,
@@ -100,6 +110,7 @@
         preset: presetName,
         rows: board.rows,
         cols: board.cols,
+        shape: board.shape,
         customFill: presetName === "custom" ? board.fill : null,
         citiesAndKnights: !!draft.citiesAndKnights,
         roll: 8,
@@ -145,6 +156,27 @@
     return true;
   }
 
+
+  function addPlayerToGame(game) {
+    migrate(game);
+    if (game.players.length >= MAX_PLAYERS) return { ok: false, error: "At most " + MAX_PLAYERS + " players." };
+    var color = nextUnusedColor(game.players);
+    game.players.push({ id: uid(), color: color, name: color });
+    return { ok: true, color: color };
+  }
+
+  function removePlayerFromGame(game, index) {
+    migrate(game);
+    if (game.players.length <= MIN_PLAYERS) return { ok: false, error: "Keep at least " + MIN_PLAYERS + " players." };
+    if (index < 0 || index >= game.players.length) return { ok: false, error: "No such player." };
+    var color = game.players[index].color;
+    game.players.splice(index, 1);
+    Object.keys(game.vertices || {}).forEach(function (vk) {
+      if (game.vertices[vk] && game.vertices[vk].color === color) delete game.vertices[vk];
+    });
+    return { ok: true, color: color };
+  }
+
   /* ---------- Setup ---------- */
 
   function nextUnusedColor(players) {
@@ -156,12 +188,21 @@
     return S.CATAN_COLORS[0];
   }
 
+  function customCountText(draft) {
+    var a = Number(draft.customA), b = Number(draft.customB), c = Number(draft.customC);
+    if (![a, b, c].every(function (n) { return isFinite(n) && Math.round(n) === n && n >= S.CATAN_MIN_SIDE && n <= S.CATAN_MAX_SIDE; })) {
+      return "Each side must be a whole number from " + S.CATAN_MIN_SIDE + " to " + S.CATAN_MAX_SIDE + ".";
+    }
+    return a + " × " + b + " × " + c + " · " + S.catanHexCount(a, b, c) + " hexes";
+  }
+
   function renderSetup(el, draft, emit) {
     draft.players = (draft.players && draft.players.length ? draft.players : defaultPlayers()).map(normalizePlayer);
     if (!draft.preset) draft.preset = "standard";
     if (draft.citiesAndKnights === undefined) draft.citiesAndKnights = false;
-    if (draft.customRows == null) draft.customRows = 8;
-    if (draft.customCols == null) draft.customCols = 11;
+    if (draft.customA == null) draft.customA = 3;
+    if (draft.customB == null) draft.customB = 3;
+    if (draft.customC == null) draft.customC = 3;
     if (!draft.customFill) draft.customFill = "land";
 
     function paint(error) {
@@ -189,7 +230,7 @@
         "<section>" +
           '<p class="lede">Track your Catan board, settlements, cities, and what every player collects on each dice roll.</p>' +
           '<div class="panel">' +
-            '<div class="field-label">Players (2–6)</div>' +
+            '<div class="field-label">Players (2–8)</div>' +
             '<div id="catan-player-list">' + rows + "</div>" +
             (draft.players.length < MAX_PLAYERS
               ? '<button type="button" class="btn btn-secondary btn-sm" id="catan-add-player">+ Add player</button>'
@@ -199,24 +240,28 @@
             '<div class="field-label">Board &amp; Expansion</div>' +
             '<div class="catan-preset-grid" id="catan-presets">' +
               '<button type="button" class="catan-preset-btn' + (draft.preset === "standard" ? " is-active" : "") + '" data-preset="standard">' +
-                '<strong>Standard</strong><span>19-hex island</span>' +
+                '<strong>Standard</strong><span>3×3×3 · 19 hexes</span>' +
               "</button>" +
               '<button type="button" class="catan-preset-btn' + (draft.preset === "expanded" ? " is-active" : "") + '" data-preset="expanded">' +
-                '<strong>5–6 Player</strong><span>30-hex island</span>' +
+                '<strong>5–6 Player</strong><span>3×4×4 · 30 hexes</span>' +
               "</button>" +
               '<button type="button" class="catan-preset-btn' + (draft.preset === "custom" ? " is-active" : "") + '" data-preset="custom">' +
-                '<strong>Custom</strong><span>Set rows &amp; columns</span>' +
+                '<strong>Custom</strong><span>Set A × B × C</span>' +
               "</button>" +
             "</div>" +
             (draft.preset === "custom"
-              ? '<div class="catan-custom-dims" id="catan-custom-dims">' +
-                  '<label class="catan-dim">Rows' +
-                    '<input class="input" id="catan-rows" type="number" inputmode="numeric" min="' + S.CATAN_MIN_ROWS + '" max="' + S.CATAN_MAX_ROWS + '" step="1" value="' + escapeHtml(draft.customRows) + '">' +
+              ? '<div class="catan-custom-dims is-abc" id="catan-custom-dims">' +
+                  '<label class="catan-dim">A' +
+                    '<input class="input" id="catan-side-a" type="number" inputmode="numeric" min="' + S.CATAN_MIN_SIDE + '" max="' + S.CATAN_MAX_SIDE + '" step="1" value="' + escapeHtml(draft.customA) + '">' +
                   "</label>" +
-                  '<label class="catan-dim">Columns' +
-                    '<input class="input" id="catan-cols" type="number" inputmode="numeric" min="' + S.CATAN_MIN_COLS + '" max="' + S.CATAN_MAX_COLS + '" step="1" value="' + escapeHtml(draft.customCols) + '">' +
+                  '<label class="catan-dim">B' +
+                    '<input class="input" id="catan-side-b" type="number" inputmode="numeric" min="' + S.CATAN_MIN_SIDE + '" max="' + S.CATAN_MAX_SIDE + '" step="1" value="' + escapeHtml(draft.customB) + '">' +
+                  "</label>" +
+                  '<label class="catan-dim">C' +
+                    '<input class="input" id="catan-side-c" type="number" inputmode="numeric" min="' + S.CATAN_MIN_SIDE + '" max="' + S.CATAN_MAX_SIDE + '" step="1" value="' + escapeHtml(draft.customC) + '">' +
                   "</label>" +
                 "</div>" +
+                '<p class="catan-hex-count" id="catan-hex-count">' + customCountText(draft) + "</p>" +
                 '<div class="catan-fill-row" role="group" aria-label="Starting board">' +
                   '<button type="button" class="catan-fill-btn' + (draft.customFill !== "ocean" ? " is-active" : "") + '" data-fill="land">Prefilled land</button>' +
                   '<button type="button" class="catan-fill-btn' + (draft.customFill === "ocean" ? " is-active" : "") + '" data-fill="ocean">Blank ocean</button>' +
@@ -282,16 +327,17 @@
         });
       });
 
-      var rowsInput = el.querySelector("#catan-rows");
-      var colsInput = el.querySelector("#catan-cols");
-      if (rowsInput) {
-        rowsInput.addEventListener("input", function () { draft.customRows = rowsInput.value; });
-        rowsInput.addEventListener("change", function () { draft.customRows = rowsInput.value; });
-      }
-      if (colsInput) {
-        colsInput.addEventListener("input", function () { draft.customCols = colsInput.value; });
-        colsInput.addEventListener("change", function () { draft.customCols = colsInput.value; });
-      }
+      [["#catan-side-a", "customA"], ["#catan-side-b", "customB"], ["#catan-side-c", "customC"]].forEach(function (pair) {
+        var input = el.querySelector(pair[0]);
+        if (!input) return;
+        function sync() {
+          draft[pair[1]] = input.value;
+          var count = el.querySelector("#catan-hex-count");
+          if (count) count.textContent = customCountText(draft);
+        }
+        input.addEventListener("input", sync);
+        input.addEventListener("change", sync);
+      });
       el.querySelectorAll("[data-fill]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           draft.customFill = btn.getAttribute("data-fill");
@@ -324,7 +370,8 @@
     }).join(" ");
   }
 
-  function renderBoardSvg(game, grid, yields) {
+  function renderBoardSvg(game, grid, yields, zoom) {
+    zoom = zoom || 1;
     var steps = S.catanNormalizeRotation(game.rotation);
     var box = S.catanRotatedViewBox(grid, steps);
     var angle = box.angle;
@@ -399,29 +446,28 @@
         aria = est.color + " " + est.type;
         if (est.type === "City") {
           shape =
-            '<rect x="' + (v.x - 21).toFixed(1) + '" y="' + (v.y - 21).toFixed(1) + '" width="42" height="42" rx="7" ' +
+            '<rect x="' + (v.x - 25).toFixed(1) + '" y="' + (v.y - 25).toFixed(1) + '" width="50" height="50" rx="7" ' +
               'fill="' + cm.bg + '" stroke="#1c1915" stroke-width="4.5"/>' +
             '<text x="' + cx + '" y="' + (v.y + 8).toFixed(1) + '" text-anchor="middle" font-size="24" font-weight="900" fill="' + cm.ink + '">C</text>';
         } else {
           shape =
-            '<circle cx="' + cx + '" cy="' + cy + '" r="19" fill="' + cm.bg + '" stroke="#1c1915" stroke-width="3.5"/>' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="24" fill="' + cm.bg + '" stroke="#1c1915" stroke-width="3.5"/>' +
             '<text x="' + cx + '" y="' + (v.y + 7).toFixed(1) + '" text-anchor="middle" font-size="21" font-weight="900" fill="' + cm.ink + '">S</text>';
         }
         shape = '<g class="catan-corner-mark"' + (angle ? ' transform="rotate(' + (-angle) + " " + v.x.toFixed(1) + " " + v.y.toFixed(1) + ')"' : "") + ">" + shape + "</g>";
       } else {
-        shape = '<circle cx="' + cx + '" cy="' + cy + '" r="12" fill="#fee7ba" stroke="#5c4724" stroke-width="2.5"/>';
+        shape = '<circle cx="' + cx + '" cy="' + cy + '" r="17" fill="#fee7ba" stroke="#5c4724" stroke-width="2.5"/>';
       }
 
       return (
         '<g class="catan-vertex' + (est ? " is-built" : "") + '" data-vertex="' + v.key + '" role="button" tabindex="0" aria-label="' + escapeHtml(aria) + '">' +
-          '<circle cx="' + cx + '" cy="' + cy + '" r="26" fill="transparent"/>' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="36" fill="transparent"/>' +
           shape +
         "</g>"
       );
     }).join("");
 
-    var minWidthPx = game.cols > 5 ? Math.round(game.cols * 76) : 0;
-    var styleAttr = minWidthPx ? ' style="min-width:' + minWidthPx + 'px"' : "";
+    var styleAttr = ' style="width:' + (zoom * 100).toFixed(1) + '%;max-width:none"';
     var rotAttr = angle
       ? ' transform="rotate(' + angle + " " + box.cx.toFixed(1) + " " + box.cy.toFixed(1) + ')"'
       : "";
@@ -440,8 +486,10 @@
 
   function renderPlay(el, game, emit) {
     migrate(game);
-    var grid = S.catanBuildGrid(game.rows, game.cols);
-    var modal = null; // { kind: "hex", key } | { kind: "vertex", key }
+    var grid = S.catanGridFor(game);
+    var modal = null; // { kind: "hex", key } | { kind: "vertex", key } | { kind: "player", index }
+    var zoom = 1;
+    var suppressTap = false;
 
     function save() { emit("change", game); }
 
@@ -461,18 +509,18 @@
         );
       }).join("");
 
-      var payoutRows = game.players.map(function (p) {
+      var payoutRows = game.players.map(function (p, i) {
         var meta = S.CATAN_COLOR_META[p.color] || S.CATAN_COLOR_META.White;
         var y = yields.byColor[p.color] || { text: "None", items: [] };
         var hasYield = y.items && y.items.length > 0;
         return (
-          '<div class="catan-payout-row' + (hasYield ? " has-yield" : " is-none") + '" ' +
+          '<button type="button" class="catan-payout-row' + (hasYield ? " has-yield" : " is-none") + '" ' +
             'style="background:' + meta.bg + ";color:" + meta.ink + ";border-color:" + meta.border + '" ' +
-            'data-player-color="' + escapeHtml(p.color) + '">' +
+            'data-player-color="' + escapeHtml(p.color) + '" data-manage-player="' + i + '" aria-label="Edit ' + escapeHtml(p.name) + '">' +
             '<span class="catan-payout-name">' + escapeHtml(p.name) + "</span>" +
             '<span class="catan-payout-sep">:</span>' +
             '<span class="catan-payout-val">' + escapeHtml(y.text) + "</span>" +
-          "</div>"
+          "</button>"
         );
       }).join("");
 
@@ -572,6 +620,42 @@
               "</div>" +
             "</div>" +
           "</div>";
+      } else if (modal && modal.kind === "player") {
+        var pi = modal.index;
+        var player = game.players[pi];
+        if (!player) {
+          modal = null;
+        } else {
+          var used = {};
+          game.players.forEach(function (other, oi) { if (oi !== pi) used[other.color] = true; });
+          var colorBtns = S.CATAN_COLORS.map(function (c) {
+            var cm = S.CATAN_COLOR_META[c];
+            var active = player.color === c ? " is-active" : "";
+            var taken = used[c] ? " disabled" : "";
+            return '<button type="button" class="catan-pick-btn' + active + '" data-player-color-pick="' + c + '"' + taken +
+              ' style="background:' + cm.bg + ";color:" + cm.ink + '">' + c + "</button>";
+          }).join("");
+          modalHtml =
+            '<div class="catan-modal-backdrop" id="catan-modal-backdrop">' +
+              '<div class="catan-modal" role="dialog" aria-modal="true" aria-label="Edit player">' +
+                '<div class="catan-modal-head">' +
+                  '<strong>Player</strong>' +
+                  '<button type="button" class="btn btn-ghost catan-close" id="catan-modal-close" aria-label="Close">&times;</button>' +
+                "</div>" +
+                '<label class="catan-dim">Name' +
+                  '<input class="input" id="catan-player-name" type="text" maxlength="20" value="' + escapeHtml(player.name) + '">' +
+                "</label>" +
+                '<div class="field-label" style="margin-top:10px">Color</div>' +
+                '<div class="catan-pick-grid">' + colorBtns + "</div>" +
+                '<div class="catan-modal-actions">' +
+                  (game.players.length > MIN_PLAYERS
+                    ? '<button type="button" class="btn btn-danger" id="catan-remove-player">Remove player</button>'
+                    : "<span></span>") +
+                  '<button type="button" class="btn btn-primary" id="catan-modal-done">Done</button>' +
+                "</div>" +
+              "</div>" +
+            "</div>";
+        }
       }
 
       el.innerHTML =
@@ -588,8 +672,16 @@
             "</div>" +
             '<div class="catan-payouts" aria-label="Resources collected on this roll">' + payoutRows + "</div>" +
           "</div>" +
-          '<div class="catan-board-scroll">' +
-            renderBoardSvg(game, grid, yields) +
+          '<div class="catan-zoom" role="group" aria-label="Board zoom">' +
+            '<button type="button" class="btn btn-secondary catan-zoom-btn" id="catan-zoom-out" aria-label="Zoom out">−</button>' +
+            '<button type="button" class="btn btn-secondary catan-zoom-reset" id="catan-zoom-reset" aria-label="Reset zoom">' + Math.round(zoom * 100) + "%</button>" +
+            '<button type="button" class="btn btn-secondary catan-zoom-btn" id="catan-zoom-in" aria-label="Zoom in">+</button>' +
+            (game.players.length < MAX_PLAYERS
+              ? '<button type="button" class="btn btn-secondary catan-add-player-play" id="catan-add-player-play">+ Player</button>'
+              : "") +
+          "</div>" +
+          '<div class="catan-board-scroll" id="catan-board-scroll">' +
+            renderBoardSvg(game, grid, yields, zoom) +
           "</div>" +
           '<div class="catan-tools">' +
             '<button type="button" class="btn btn-secondary catan-rotate" id="catan-rotate-left" aria-label="Rotate board left 60 degrees">⟲ 60°</button>' +
@@ -631,6 +723,7 @@
       // Hex taps
       el.querySelectorAll("[data-hex]").forEach(function (node) {
         node.addEventListener("click", function () {
+          if (suppressTap) { suppressTap = false; return; }
           modal = { kind: "hex", key: node.getAttribute("data-hex") };
           paint();
         });
@@ -640,10 +733,80 @@
       el.querySelectorAll("[data-vertex]").forEach(function (node) {
         node.addEventListener("click", function (ev) {
           ev.stopPropagation();
+          if (suppressTap) { suppressTap = false; return; }
           modal = { kind: "vertex", key: node.getAttribute("data-vertex") };
           paint();
         });
       });
+
+      el.querySelectorAll("[data-manage-player]").forEach(function (node) {
+        node.addEventListener("click", function () {
+          modal = { kind: "player", index: Number(node.getAttribute("data-manage-player")) };
+          paint();
+        });
+      });
+
+      var addPlay = el.querySelector("#catan-add-player-play");
+      if (addPlay) {
+        addPlay.addEventListener("click", function () {
+          if (game.players.length >= MAX_PLAYERS) return;
+          pushUndo(game);
+          var color = nextUnusedColor(game.players);
+          game.players.push({ id: uid(), color: color, name: color });
+          save();
+          paint();
+        });
+      }
+
+      function clampZoom(value) {
+        var n = Number(value);
+        if (!isFinite(n)) return 1;
+        if (n < 0.75) return 0.75;
+        if (n > 2.5) return 2.5;
+        return Math.round(n * 100) / 100;
+      }
+      function setZoom(next) {
+        zoom = clampZoom(next);
+        paint();
+      }
+      el.querySelector("#catan-zoom-out").addEventListener("click", function () { setZoom(zoom - 0.25); });
+      el.querySelector("#catan-zoom-in").addEventListener("click", function () { setZoom(zoom + 0.25); });
+      el.querySelector("#catan-zoom-reset").addEventListener("click", function () { setZoom(1); });
+
+      var boardScroll = el.querySelector("#catan-board-scroll");
+      if (boardScroll) {
+        var pinch = null;
+        function touchDist(a, b) {
+          var dx = a.clientX - b.clientX;
+          var dy = a.clientY - b.clientY;
+          return Math.sqrt(dx * dx + dy * dy);
+        }
+        boardScroll.addEventListener("touchstart", function (ev) {
+          if (ev.touches.length === 2) {
+            pinch = { dist: touchDist(ev.touches[0], ev.touches[1]), zoom: zoom };
+            suppressTap = true;
+          }
+        }, { passive: true });
+        boardScroll.addEventListener("touchmove", function (ev) {
+          if (!pinch || ev.touches.length < 2) return;
+          ev.preventDefault();
+          var dist = touchDist(ev.touches[0], ev.touches[1]);
+          if (!pinch.dist) return;
+          var next = clampZoom(pinch.zoom * (dist / pinch.dist));
+          if (Math.abs(next - zoom) < 0.01) return;
+          zoom = next;
+          var svg = boardScroll.querySelector(".catan-svg");
+          if (svg) svg.style.width = (zoom * 100).toFixed(1) + "%";
+          var label = el.querySelector("#catan-zoom-reset");
+          if (label) label.textContent = Math.round(zoom * 100) + "%";
+        }, { passive: false });
+        function endPinch(ev) {
+          if (pinch && (!ev.touches || ev.touches.length < 2)) pinch = null;
+        }
+        boardScroll.addEventListener("touchend", endPinch);
+        boardScroll.addEventListener("touchcancel", endPinch);
+        boardScroll.addEventListener("gesturestart", function (ev) { ev.preventDefault(); });
+      }
 
       function rotateBy(delta) {
         pushUndo(game);
@@ -689,7 +852,67 @@
         var closeBtn = el.querySelector("#catan-modal-close");
         if (closeBtn) closeBtn.addEventListener("click", function () { modal = null; paint(); });
         var doneBtn = el.querySelector("#catan-modal-done");
-        if (doneBtn) doneBtn.addEventListener("click", function () { modal = null; paint(); });
+        if (doneBtn) doneBtn.addEventListener("click", function () {
+          if (modal && modal.kind === "player") return;
+          modal = null;
+          paint();
+        });
+
+        if (modal && modal.kind === "player") {
+          var nameInput = el.querySelector("#catan-player-name");
+          function commitName() {
+            var player = game.players[modal.index];
+            if (!player || !nameInput) return;
+            var next = String(nameInput.value || "").trim() || player.color;
+            if (next === player.name) return;
+            pushUndo(game);
+            player.name = next;
+            save();
+          }
+          if (nameInput) {
+            nameInput.addEventListener("change", function () { commitName(); paint(); });
+          }
+          if (doneBtn) {
+            doneBtn.addEventListener("click", function () { commitName(); modal = null; paint(); });
+          }
+          el.querySelectorAll("[data-player-color-pick]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var player = game.players[modal.index];
+              if (!player || btn.disabled) return;
+              commitName();
+              var nextColor = btn.getAttribute("data-player-color-pick");
+              if (nextColor === player.color) return;
+              var taken = game.players.some(function (other, oi) { return oi !== modal.index && other.color === nextColor; });
+              if (taken) return;
+              pushUndo(game);
+              var prev = player.color;
+              if (!player.name || player.name === prev) player.name = nextColor;
+              player.color = nextColor;
+              Object.keys(game.vertices).forEach(function (vk) {
+                if (game.vertices[vk] && game.vertices[vk].color === prev) game.vertices[vk].color = nextColor;
+              });
+              save();
+              paint();
+            });
+          });
+          var removePlayer = el.querySelector("#catan-remove-player");
+          if (removePlayer) {
+            removePlayer.addEventListener("click", function () {
+              var player = game.players[modal.index];
+              if (!player || game.players.length <= MIN_PLAYERS) return;
+              if (!confirm("Remove " + player.name + "? Their settlements and cities will be cleared.")) return;
+              pushUndo(game);
+              var color = player.color;
+              game.players.splice(modal.index, 1);
+              Object.keys(game.vertices).forEach(function (vk) {
+                if (game.vertices[vk] && game.vertices[vk].color === color) delete game.vertices[vk];
+              });
+              modal = null;
+              save();
+              paint();
+            });
+          }
+        }
 
         if (modal && modal.kind === "hex") {
           el.querySelectorAll("[data-pick-tile]").forEach(function (btn) {
@@ -791,6 +1014,8 @@
     renderPlay: renderPlay,
     summary: summary,
     migrate: migrate,
+    addPlayer: addPlayerToGame,
+    removePlayer: removePlayerFromGame,
     defaultDraft: function () {
       return { players: defaultPlayers(), preset: "standard", citiesAndKnights: false };
     }
