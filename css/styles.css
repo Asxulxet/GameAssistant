@@ -1449,3 +1449,410 @@ table.history tfoot td { font-weight: 750; border-bottom: none; }
 :root[data-theme="dark"] .sheet-select {
   background: rgba(0, 0, 0, 0.28);
 }
+
+/* ---------- Settlers of Catan board & roll tracker ---------- */
+
+.catan-setup-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.catan-swatch {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+}
+
+.catan-color-select {
+  width: 96px;
+  flex: 0 0 96px;
+  padding: 8px 6px;
+}
+
+.catan-rm {
+  padding: 6px 10px;
+  min-width: 36px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.catan-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.catan-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--bg-elev);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+
+.catan-preset-btn strong { font-size: 0.84rem; }
+.catan-preset-btn span { font-size: 0.7rem; opacity: 0.75; }
+
+.catan-preset-btn.is-active {
+  border-color: var(--accent);
+  background: rgba(31, 107, 74, 0.12);
+}
+
+.catan-ck-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.catan-ck-check input {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.catan-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.catan-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.catan-roll-bar {
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.catan-roll-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.catan-roll-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.catan-ck-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.catan-ck-pill.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.catan-rolls {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 3px;
+}
+
+.catan-roll-btn {
+  min-height: 34px;
+  padding: 4px 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.catan-roll-btn.is-hot { color: #b91c1c; }
+.catan-roll-btn.is-seven { opacity: 0.65; }
+
+.catan-roll-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  opacity: 1;
+}
+
+.catan-payouts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.catan-payout-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line);
+  font-size: 0.86rem;
+  line-height: 1.25;
+}
+
+.catan-payout-name {
+  font-weight: 800;
+  flex: 0 0 auto;
+  min-width: 56px;
+}
+
+.catan-payout-sep {
+  opacity: 0.6;
+  font-weight: 700;
+}
+
+.catan-payout-val {
+  font-weight: 750;
+  flex: 1 1 auto;
+}
+
+.catan-payout-row.is-none .catan-payout-val {
+  font-weight: 500;
+  opacity: 0.62;
+}
+
+.catan-board-scroll {
+  background: #5b9bd5;
+  border-radius: 14px;
+  border: 1.5px solid #3c78b0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px;
+}
+
+.catan-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.catan-hex, .catan-vertex {
+  cursor: pointer;
+}
+
+.catan-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-top: 2px;
+}
+
+.catan-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 13, 10, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+
+.catan-modal {
+  width: 100%;
+  max-width: 440px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--bg-elev);
+  color: var(--ink);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  padding: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.catan-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.catan-modal-sub {
+  font-size: 0.78rem;
+  opacity: 0.72;
+  margin-top: 2px;
+}
+
+.catan-close {
+  padding: 2px 10px;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.catan-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.catan-pick-btn {
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 2px solid rgba(0, 0, 0, 0.16);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.catan-pick-btn.is-active {
+  border-color: #1c1915;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.catan-pick-ocean {
+  background: #5b9bd5;
+  color: #ffffff;
+}
+
+.catan-num-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.catan-num-btn {
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.catan-num-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.catan-upgrade-btn {
+  margin-bottom: 10px;
+  font-weight: 800;
+}
+
+.catan-est-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.catan-est-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.catan-est-label {
+  flex: 1 1 auto;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--line);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.catan-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.catan-custom-dims {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.catan-dim {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.catan-dim .input {
+  width: 100%;
+  min-height: 40px;
+}
+
+.catan-fill-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.catan-fill-btn {
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--bg-elev);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.catan-fill-btn.is-active {
+  border-color: var(--accent);
+  background: rgba(31, 107, 74, 0.12);
+}
+
+.catan-rotate {
+  min-width: 72px;
+  font-weight: 800;
+}
+
+.catan-rot-label {
+  min-width: 36px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+}

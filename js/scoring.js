@@ -769,5 +769,333 @@
     };
   };
 
+
+  /* ---------- Settlers of Catan ---------- */
+
+  api.CATAN_COLORS = ["White", "Blue", "Green", "Brown", "Orange", "Red"];
+  api.CATAN_COLOR_META = {
+    White:  { bg: "#ffffff", ink: "#1c1915", border: "#9a9186" },
+    Blue:   { bg: "#33ccff", ink: "#0e2230", border: "#0d8ec2" },
+    Green:  { bg: "#8ed973", ink: "#13290c", border: "#4d9a34" },
+    Brown:  { bg: "#ef9b6d", ink: "#2a1408", border: "#b96234" },
+    Orange: { bg: "#f7d33b", ink: "#2a1f05", border: "#c19a0d" },
+    Red:    { bg: "#f1573d", ink: "#ffffff", border: "#b62d17" }
+  };
+
+  api.CATAN_TILES = ["Hill", "Forest", "Pasture", "Field", "Mountain", "Gold Field", "Desert"];
+  api.CATAN_TILE_META = {
+    Hill:        { bg: "#f1573d", ink: "#1c1915", resource: "Brick" },
+    Forest:      { bg: "#00b050", ink: "#0c2414", resource: "Wood" },
+    Pasture:     { bg: "#8ed973", ink: "#13290c", resource: "Sheep" },
+    Field:       { bg: "#ebe600", ink: "#242100", resource: "Wheat" },
+    Mountain:    { bg: "#7f7f7f", ink: "#ffffff", resource: "Ore" },
+    "Gold Field":{ bg: "#cccc00", ink: "#242100", resource: "Gold" },
+    Desert:      { bg: "#fee7ba", ink: "#3d3019", resource: null }
+  };
+
+  api.CATAN_ROLLS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  api.CATAN_TILE_NUMBERS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
+  api.CATAN_OUTPUT_ORDER = ["Brick", "Wood", "Paper", "Wheat", "Sheep", "Cloth", "Ore", "Coins", "Gold"];
+
+  /**
+   * Yield items for one establishment touching one tile.
+   * Follows Sheet1!T1:Y3 (base) and Sheet1!T6:Y8 (Cities & Knights).
+   */
+  api.catanTileYield = function (tile, building, citiesAndKnights) {
+    if (!tile || tile === "Desert") return [];
+    if (building !== "Settlement" && building !== "City") return [];
+    var meta = api.CATAN_TILE_META[tile];
+    if (!meta || !meta.resource) return [];
+    if (building === "Settlement") {
+      return [{ item: meta.resource, qty: 1 }];
+    }
+    if (citiesAndKnights) {
+      if (tile === "Pasture") return [{ item: "Sheep", qty: 1 }, { item: "Cloth", qty: 1 }];
+      if (tile === "Forest") return [{ item: "Wood", qty: 1 }, { item: "Paper", qty: 1 }];
+      if (tile === "Mountain") return [{ item: "Ore", qty: 1 }, { item: "Coins", qty: 1 }];
+    }
+    return [{ item: meta.resource, qty: 2 }];
+  };
+
+  /**
+   * Build canonical pointy-top hex coordinates and shared vertices for a rows x cols odd-r grid.
+   * Unit radius R = 100 so vertex coordinates quantize cleanly without drift.
+   */
+  api.catanBuildGrid = function (rows, cols) {
+    var R = 100;
+    var W = Math.sqrt(3) * R;
+    var hexes = [];
+    var hexMap = {};
+    var vertexMap = {};
+    var vertices = [];
+    var r, c, i, ang, vx, vy, vKey, v, hKey, cx, cy;
+
+    for (r = 0; r < rows; r++) {
+      for (c = 0; c < cols; c++) {
+        cx = c * W + (r % 2 === 1 ? W / 2 : 0);
+        cy = r * (1.5 * R);
+        hKey = r + "," + c;
+        var corners = [];
+        for (i = 0; i < 6; i++) {
+          ang = (i * 60 - 90) * Math.PI / 180;
+          vx = cx + R * Math.cos(ang);
+          vy = cy + R * Math.sin(ang);
+          vKey = Math.round(vx) + "," + Math.round(vy);
+          v = vertexMap[vKey];
+          if (!v) {
+            v = { key: vKey, x: vx, y: vy, hexKeys: [] };
+            vertexMap[vKey] = v;
+            vertices.push(v);
+          }
+          if (v.hexKeys.indexOf(hKey) === -1) v.hexKeys.push(hKey);
+          corners.push({ x: vx, y: vy, key: vKey });
+        }
+        var hex = { key: hKey, r: r, c: c, x: cx, y: cy, corners: corners };
+        hexes.push(hex);
+        hexMap[hKey] = hex;
+      }
+    }
+    return { rows: rows, cols: cols, R: R, W: W, hexes: hexes, hexMap: hexMap, vertices: vertices, vertexMap: vertexMap };
+  };
+
+  /**
+   * Preset board layouts.
+   * - "standard": 5x5 grid containing the classic 19-hex island (3-4-5-4-3).
+   * - "expanded": 7x7 grid containing a 30-hex 5-6 player island (3-4-5-6-5-4-3).
+   * - "ocean":    8x11 open ocean grid (like the workbook's custom Seafarers canvas).
+   */
+  api.catanPresetBoard = function (preset) {
+    var rows, cols, hexes = {};
+    if (preset === "expanded") {
+      rows = 7;
+      cols = 7;
+      var slots30 = [
+        [0, 2, "Mountain", 10], [0, 3, "Pasture", 2], [0, 4, "Forest", 9],
+        [1, 1, "Field", 12], [1, 2, "Hill", 6], [1, 3, "Pasture", 4], [1, 4, "Hill", 10],
+        [2, 1, "Field", 9], [2, 2, "Forest", 11], [2, 3, "Desert", null], [2, 4, "Forest", 3], [2, 5, "Mountain", 8],
+        [3, 0, "Forest", 8], [3, 1, "Mountain", 3], [3, 2, "Field", 4], [3, 3, "Pasture", 5], [3, 4, "Hill", 5], [3, 5, "Pasture", 6],
+        [4, 1, "Hill", 11], [4, 2, "Field", 6], [4, 3, "Forest", 4], [4, 4, "Mountain", 9], [4, 5, "Field", 11],
+        [5, 1, "Pasture", 3], [5, 2, "Desert", null], [5, 3, "Hill", 8], [5, 4, "Mountain", 5],
+        [6, 2, "Forest", 10], [6, 3, "Field", 12], [6, 4, "Pasture", 2]
+      ];
+      slots30.forEach(function (t) {
+        hexes[t[0] + "," + t[1]] = { tile: t[2], number: t[3], robber: t[2] === "Desert" && t[0] === 2 };
+      });
+      return { rows: rows, cols: cols, hexes: hexes };
+    }
+    if (preset === "ocean") {
+      return { rows: 8, cols: 11, hexes: {} };
+    }
+    // Default: "standard" (19-hex island on 5x5 grid)
+    rows = 5;
+    cols = 5;
+    var slots19 = [
+      [0, 1, "Mountain", 10], [0, 2, "Pasture", 2], [0, 3, "Forest", 9],
+      [1, 0, "Field", 12], [1, 1, "Hill", 6], [1, 2, "Pasture", 4], [1, 3, "Hill", 10],
+      [2, 0, "Field", 9], [2, 1, "Forest", 11], [2, 2, "Desert", null], [2, 3, "Forest", 3], [2, 4, "Mountain", 8],
+      [3, 0, "Forest", 8], [3, 1, "Mountain", 3], [3, 2, "Field", 4], [3, 3, "Pasture", 5],
+      [4, 1, "Hill", 5], [4, 2, "Field", 6], [4, 3, "Pasture", 11]
+    ];
+    slots19.forEach(function (t) {
+      hexes[t[0] + "," + t[1]] = { tile: t[2], number: t[3], robber: t[2] === "Desert" };
+    });
+    return { rows: rows, cols: cols, hexes: hexes };
+  };
+
+  /** Format a resource/commodity count map like the workbook ("1 Brick, 1 Wood, 1 Paper" or "None"). */
+  api.catanFormatYield = function (counts) {
+    var parts = [];
+    api.CATAN_OUTPUT_ORDER.forEach(function (item) {
+      var n = counts && counts[item] ? counts[item] : 0;
+      if (n <= 0) return;
+      var label = item === "Brick" ? (n === 1 ? "Brick" : "Bricks") : item;
+      parts.push(n + " " + label);
+    });
+    return parts.length ? parts.join(", ") : "None";
+  };
+
+  /**
+   * Compute per-player yields for a given dice roll on a Catan board.
+   * state: { rows, cols, hexes, vertices, citiesAndKnights, roll, players }
+   * Returns { roll, byColor: { Color: { counts, items, text } }, matchingHexKeys }
+   */
+  api.catanRollYields = function (state) {
+    state = state || {};
+    var rows = state.rows || 5;
+    var cols = state.cols || 5;
+    var grid = api.catanBuildGrid(rows, cols);
+    var hexData = state.hexes || {};
+    var vertData = state.vertices || {};
+    var ck = !!state.citiesAndKnights;
+    var roll = Number(state.roll);
+    var byColor = {};
+    var matchingHexKeys = [];
+
+    api.CATAN_COLORS.forEach(function (c) {
+      byColor[c] = { counts: {}, items: [], text: "None" };
+    });
+
+    if (isFinite(roll) && roll >= 2 && roll <= 12 && roll !== 7) {
+      grid.hexes.forEach(function (h) {
+        var hd = hexData[h.key];
+        if (!hd || !hd.tile || hd.tile === "Desert") return;
+        if (Number(hd.number) === roll && !hd.robber) {
+          matchingHexKeys.push(h.key);
+        }
+      });
+
+      grid.vertices.forEach(function (v) {
+        var est = vertData[v.key];
+        if (!est || !est.color || !est.type) return;
+        if (!byColor[est.color]) byColor[est.color] = { counts: {}, items: [], text: "None" };
+        v.hexKeys.forEach(function (hKey) {
+          var hd = hexData[hKey];
+          if (!hd || !hd.tile || hd.tile === "Desert") return;
+          if (hd.robber) return;
+          if (Number(hd.number) !== roll) return;
+          var yields = api.catanTileYield(hd.tile, est.type, ck);
+          yields.forEach(function (y) {
+            byColor[est.color].counts[y.item] = (byColor[est.color].counts[y.item] || 0) + y.qty;
+          });
+        });
+      });
+    }
+
+    Object.keys(byColor).forEach(function (c) {
+      var entry = byColor[c];
+      entry.items = [];
+      api.CATAN_OUTPUT_ORDER.forEach(function (item) {
+        var n = entry.counts[item] || 0;
+        if (n > 0) {
+          var label = item === "Brick" ? (n === 1 ? "Brick" : "Bricks") : item;
+          entry.items.push({ item: item, qty: n, label: n + " " + label });
+        }
+      });
+      entry.text = api.catanFormatYield(entry.counts);
+    });
+
+    return {
+      roll: isFinite(roll) ? roll : null,
+      byColor: byColor,
+      matchingHexKeys: matchingHexKeys
+    };
+  };
+
+
+  api.CATAN_MIN_ROWS = 3;
+  api.CATAN_MAX_ROWS = 12;
+  api.CATAN_MIN_COLS = 3;
+  api.CATAN_MAX_COLS = 14;
+
+  api.catanClampDim = function (value, min, max, fallback) {
+    var n = Number(value);
+    if (!isFinite(n)) return fallback;
+    n = Math.round(n);
+    if (n < min) return min;
+    if (n > max) return max;
+    return n;
+  };
+
+  /** Rotation stored as 0..5 steps of 60 degrees. Invalid or missing values become 0. */
+  api.catanNormalizeRotation = function (value) {
+    var n = Number(value);
+    if (!isFinite(n)) return 0;
+    n = Math.round(n) % 6;
+    if (n < 0) n += 6;
+    return n;
+  };
+
+  api.catanRotatePoint = function (x, y, cx, cy, degrees) {
+    var rad = degrees * Math.PI / 180;
+    var cos = Math.cos(rad);
+    var sin = Math.sin(rad);
+    var dx = x - cx;
+    var dy = y - cy;
+    return {
+      x: cx + dx * cos - dy * sin,
+      y: cy + dx * sin + dy * cos
+    };
+  };
+
+  /**
+   * Custom board. fill "land" fills every cell so the chosen area is visible;
+   * fill "ocean" leaves every cell blank ocean.
+   */
+  api.catanCustomBoard = function (rows, cols, fill) {
+    rows = api.catanClampDim(rows, api.CATAN_MIN_ROWS, api.CATAN_MAX_ROWS, 8);
+    cols = api.catanClampDim(cols, api.CATAN_MIN_COLS, api.CATAN_MAX_COLS, 11);
+    var hexes = {};
+    if (fill !== "ocean") {
+      var tiles = ["Mountain", "Pasture", "Forest", "Field", "Hill", "Forest", "Mountain", "Pasture", "Field", "Hill", "Gold Field", "Desert"];
+      var nums = [10, 2, 9, 12, 6, 4, 11, 3, 8, 5, 9, 10];
+      var i = 0;
+      var r, c, tile, robberPlaced = false;
+      for (r = 0; r < rows; r++) {
+        for (c = 0; c < cols; c++) {
+          tile = tiles[i % tiles.length];
+          hexes[r + "," + c] = {
+            tile: tile,
+            number: tile === "Desert" ? null : nums[i % nums.length],
+            robber: tile === "Desert" && !robberPlaced
+          };
+          if (tile === "Desert") robberPlaced = true;
+          i += 1;
+        }
+      }
+    }
+    return { rows: rows, cols: cols, hexes: hexes, fill: fill === "ocean" ? "ocean" : "land" };
+  };
+
+  /**
+   * ViewBox that encloses every hex corner after rotating the board by
+   * rotationSteps * 60 degrees around the unrotated board center.
+   */
+  api.catanRotatedViewBox = function (grid, rotationSteps) {
+    var steps = api.catanNormalizeRotation(rotationSteps);
+    var angle = steps * 60;
+    var pad = grid.R * 1.15;
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    grid.hexes.forEach(function (h) {
+      h.corners.forEach(function (pt) {
+        if (pt.x < minX) minX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y > maxY) maxY = pt.y;
+      });
+    });
+    if (!isFinite(minX)) {
+      minX = 0; minY = 0; maxX = 0; maxY = 0;
+    }
+    var cx = (minX + maxX) / 2;
+    var cy = (minY + maxY) / 2;
+    var rMinX = Infinity, rMinY = Infinity, rMaxX = -Infinity, rMaxY = -Infinity;
+    grid.hexes.forEach(function (h) {
+      h.corners.forEach(function (pt) {
+        var q = angle ? api.catanRotatePoint(pt.x, pt.y, cx, cy, angle) : pt;
+        if (q.x < rMinX) rMinX = q.x;
+        if (q.y < rMinY) rMinY = q.y;
+        if (q.x > rMaxX) rMaxX = q.x;
+        if (q.y > rMaxY) rMaxY = q.y;
+      });
+    });
+    grid.vertices.forEach(function (v) {
+      var q = angle ? api.catanRotatePoint(v.x, v.y, cx, cy, angle) : v;
+      if (q.x < rMinX) rMinX = q.x;
+      if (q.y < rMinY) rMinY = q.y;
+      if (q.x > rMaxX) rMaxX = q.x;
+      if (q.y > rMaxY) rMaxY = q.y;
+    });
+    return {
+      x: rMinX - pad,
+      y: rMinY - pad,
+      w: (rMaxX - rMinX) + pad * 2,
+      h: (rMaxY - rMinY) + pad * 2,
+      cx: cx,
+      cy: cy,
+      angle: angle,
+      steps: steps
+    };
+  };
+
   return api;
 });
